@@ -109,7 +109,7 @@ export default function Header() {
         <div className="flex items-center justify-between py-4 gap-4">
           {/* Logo on the left */}
           <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-2xl font-bold text-black">TIX</span>
+            <span className="text-2xl font-bold text-black">Tix</span>
           </Link>
 
           {/* Search Bar in the middle */}
@@ -163,7 +163,7 @@ export default function Header() {
           </div>
 
           {/* Right side icons */}
-          <div className="flex items-center gap-4 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             {authState.isAuthenticated ? (
               <div ref={userMenuRef} className="relative">
                 <button
@@ -237,6 +237,22 @@ export default function Header() {
                 <Button variant="ghost" size="icon" className="text-black hover:bg-gray-100">
                   <User className="h-5 w-5" />
                 </Button>
+              </Link>
+            )}
+            {authState.isAuthenticated && loyaltySummary?.is_active !== false && (
+              <Link
+                href="/account/points"
+                aria-label={t('loyalty.navLabel')}
+                title={t('loyalty.navLabel')}
+                className="flex items-center gap-1.5 rounded-full border border-gray-200 px-2.5 py-1.5 text-sm font-semibold text-gray-700 hover:border-black hover:text-black transition-colors"
+              >
+                <Award className="h-5 w-5 shrink-0 text-red-600" />
+                <span className="hidden sm:inline whitespace-nowrap">{t('loyalty.navLabel')}</span>
+                {loyaltySummary && (
+                  <span className="hidden sm:inline rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold leading-none text-gray-600">
+                    {loyaltySummary.balance}
+                  </span>
+                )}
               </Link>
             )}
             <Link href="/wishlist">
