@@ -20,6 +20,7 @@ import loyalty from "./loyalty";
 import referral from "./referral";
 import measurements from "./measurements";
 import chat from "./chat";
+import sharedCart from "./sharedCart";
 
 export type Lang = "ar" | "en";
 
@@ -46,6 +47,7 @@ const namespaces = {
   referral,
   measurements,
   chat,
+  sharedCart,
 };
 
 export type Namespace = keyof typeof namespaces;

@@ -36,7 +36,7 @@ interface ChatContextValue {
   setActiveConversation: (id: number | null) => void;
 }
 
-const EMPTY: ChatSummary = { unread_messages: 0, friend_requests: 0 };
+const EMPTY: ChatSummary = { unread_messages: 0, friend_requests: 0, shared_carts: 0 };
 const SUMMARY_POLL_MS = 15_000;
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -83,7 +83,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         if (
           prev &&
           !liveRef.current &&
-          (next.unread_messages > prev.unread_messages || next.friend_requests > prev.friend_requests)
+          (next.unread_messages > prev.unread_messages ||
+            next.friend_requests > prev.friend_requests ||
+            (next.shared_carts ?? 0) > (prev.shared_carts ?? 0))
         ) {
           playChatDing();
         }
@@ -203,7 +205,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           // this window has focus: a second window side by side still rings).
           if (!mine && !(open && visible && document.hasFocus())) playChatDing();
         } else {
-          if (type === "friend.request" || type === "friend.accepted") playChatDing();
+          if (type === "friend.request" || type === "friend.accepted" || type === "cart.shared") playChatDing();
           refreshSummary();
         }
       };
@@ -212,6 +214,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       channel.bind("friend.request", forward("friend.request"));
       channel.bind("friend.accepted", forward("friend.accepted"));
       channel.bind("friends.changed", forward("friends.changed"));
+      channel.bind("cart.shared", forward("cart.shared"));
+      channel.bind("cart.updated", forward("cart.updated"));
     })();
 
     return () => {

@@ -1,8 +1,8 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingBag, Trash2, Plus, Minus, ArrowLeft, Tag, Package, X, Gift } from "lucide-react";
+import { ShoppingBag, Trash2, Plus, Minus, ArrowLeft, Tag, Package, X, Gift, Send } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "react-toastify";
 import api from "@/lib/api";
@@ -13,6 +13,8 @@ import { useLoyaltySummary } from "@/utils/useLoyaltySummary";
 import { formatCurrency, generateSlug, t as tApi } from "@/utils/helpers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import ShareCartModal from "@/components/sharedCart/ShareCartModal";
+import SharedCartsPanel from "@/components/sharedCart/SharedCartsPanel";
 import type { CartSummary } from "@/utils/Types/common";
 import type { LoyaltyCheckoutPreview } from "@/utils/Types/loyalty";
 
@@ -26,6 +28,9 @@ export default function CartPage() {
   const [couponCode, setCouponCode] = useState("");
   const [couponError, setCouponError] = useState("");
   const [isApplying, setIsApplying] = useState(false);
+  // "ابعت السلة لصاحب يدفعها"
+  const [shareOpen, setShareOpen] = useState(false);
+  const [sharedReload, setSharedReload] = useState(0);
 
   // Redirect if not logged in
   useEffect(() => {
@@ -63,6 +68,17 @@ export default function CartPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authState.isAuthenticated, lang, state.items.length]);
+
+  // A cart I sent was paid: those products left my own cart.
+  const onOwnCartChanged = useCallback(() => {
+    refreshCart();
+    fetchSummary();
+    fetchLoyaltyPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const hasCashItems = state.items.some((i) => i.pointsPrice == null);
+  const hasPointsItems = state.items.some((i) => i.pointsPrice != null);
 
   const handleRemove = async (id: number | string) => {
     await removeFromCart(id);
@@ -147,6 +163,8 @@ export default function CartPage() {
           <ShoppingBag className="w-6 h-6 text-black" />
           {t("cart.title", { count: state.items.length })}
         </h1>
+
+        <SharedCartsPanel reloadKey={sharedReload} onOwnCartChanged={onOwnCartChanged} />
 
         <AnimatePresence mode="wait">
           {state.items.length === 0 ? (
@@ -344,12 +362,30 @@ export default function CartPage() {
                       <ArrowLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
                     </Button>
                   </Link>
+
+                  {hasCashItems && (
+                    <button
+                      type="button"
+                      onClick={() => setShareOpen(true)}
+                      className="w-full h-11 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-800 hover:border-black hover:text-black transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Send className="w-4 h-4" />
+                      {t("sharedCart.shareButton")}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           )}
         </AnimatePresence>
       </main>
+
+      <ShareCartModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        onSent={() => setSharedReload((n) => n + 1)}
+        hasPointsItems={hasPointsItems}
+      />
     </div>
   );
 }

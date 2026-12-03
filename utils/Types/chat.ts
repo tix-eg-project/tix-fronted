@@ -84,6 +84,8 @@ export interface ChatConfig {
 export interface ChatSummary {
   unread_messages: number;
   friend_requests: number;
+  /** Carts friends sent me to pay, still waiting. */
+  shared_carts?: number;
 }
 
 /** Events pushed on the customer's private channel. */
@@ -94,4 +96,9 @@ export type ChatEvent =
   | { type: "friend.accepted"; user: ChatPerson }
   // A request was declined or cancelled, or a friendship ended (unfriend or
   // block). No details on purpose: the page just reloads its lists.
-  | { type: "friends.changed" };
+  | { type: "friends.changed" }
+  // A friend sent me their cart to pay.
+  | { type: "cart.shared"; shared_cart_id: number; user: ChatPerson; items_count: number }
+  // A shared cart changed on the other side: paid, declined, cancelled or an
+  // item removed. The cart page just reloads.
+  | { type: "cart.updated"; shared_cart_id: number; status?: string };

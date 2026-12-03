@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   MapPin,
@@ -17,6 +17,7 @@ import {
   Pencil,
   Gift,
   AlertCircle,
+  Phone,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "@/lib/api";
@@ -26,10 +27,12 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useLoyaltySummary } from "@/utils/useLoyaltySummary";
 import { useReferral } from "@/utils/useReferral";
 import CheckoutMeasurementsCard from "@/components/CheckoutMeasurementsCard";
+import ChatAvatar from "@/components/chat/ChatAvatar";
 import { formatCurrency, t as tApi } from "@/utils/helpers";
 import type { ShippingCity, PaymentMethod, CartSummary } from "@/utils/Types/common";
 import type { LoyaltyCheckoutPreview } from "@/utils/Types/loyalty";
 import type { ReferralCheckResult } from "@/utils/Types/referral";
+import { SHARED_CART_HEADER, SHARED_CART_UNAVAILABLE, type SharedCart } from "@/utils/Types/sharedCart";
 
 interface SavedAddress {
   id: number;
@@ -73,6 +76,31 @@ export default function CheckoutPage() {
   const [summary, setSummary] = useState<CartSummary | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
 
+  // /checkout?shared=ID: paying a cart a friend sent. Every cart call carries
+  // the X-Shared-Cart header so the backend works on that cart, not mine.
+  // Read from the URL after mount (useSearchParams would need a Suspense
+  // boundary around the whole page).
+  const [sharedId, setSharedId] = useState<number | null>(null);
+  const [modeReady, setModeReady] = useState(false);
+  const [sharedCart, setSharedCart] = useState<SharedCart | null>(null);
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("shared");
+    const id = raw && /^\d+$/.test(raw) ? Number(raw) : null;
+    setSharedId(id);
+    setModeReady(true);
+  }, []);
+  const cartCfg = useMemo(
+    () => (sharedId ? { headers: { [SHARED_CART_HEADER]: String(sharedId) } } : {}),
+    [sharedId],
+  );
+  // Ships to the friend who sent it: their address, fixed when they shared.
+  const shipsToSender = sharedCart?.ship_to === "sender";
+
+  const leaveSharedCart = (message?: string) => {
+    toast.error(message || t("sharedCart.notAvailable"));
+    router.replace("/cart");
+  };
+
   // Auth redirect
   useEffect(() => {
     if (!authState.isLoading && !authState.isAuthenticated) {
@@ -82,12 +110,27 @@ export default function CheckoutPage() {
 
   // Fetch initial data
   useEffect(() => {
-    if (!authState.isAuthenticated) return;
+    if (!authState.isAuthenticated || !modeReady) return;
 
     const fetchData = async () => {
+      let shared: SharedCart | null = null;
+      if (sharedId) {
+        try {
+          const res = await api.get(`/shared-carts/${sharedId}`);
+          shared = res.data?.data ?? null;
+        } catch {
+          shared = null;
+        }
+        if (!shared || shared.status !== "pending" || shared.direction !== "incoming") {
+          leaveSharedCart();
+          return;
+        }
+        setSharedCart(shared);
+      }
+
       try {
         const [summaryRes, pmRes, citiesRes, addressesRes, contactRes] = await Promise.all([
-          api.get("/summary"),
+          api.get("/summary", cartCfg),
           api.get("/payment-methods"),
           api.get("/cities/1").catch(() => null),
           api.get("/addresses").catch(() => null),
@@ -112,6 +155,10 @@ export default function CheckoutPage() {
           : [];
         setSavedAddresses(addrs);
 
+        // Ships to the sender: no address to pick, and the backend prices
+        // shipping on the sender's governorate on its own.
+        if (shared?.ship_to === "sender") return;
+
         if (addrs.length > 0) {
           const def = addrs.find((a) => a.is_default) || addrs[0];
           applyAddress(def, citiesList);
@@ -127,27 +174,32 @@ export default function CheckoutPage() {
             }));
           }
         }
-      } catch {
+      } catch (error: any) {
+        if (error?.response?.data?.errors?.code === SHARED_CART_UNAVAILABLE) {
+          leaveSharedCart(error.response.data.message);
+          return;
+        }
         toast.error(t("checkout.loadError"));
       }
     };
     fetchData();
-  }, [authState.isAuthenticated]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authState.isAuthenticated, modeReady]);
 
   // Loyalty checkout preview — fully automatic (the system reads points
   // straight from cart contents now), re-checked whenever the cart total
   // shifts (e.g. summary refresh via updateSummaryCity).
   useEffect(() => {
-    if (!authState.isAuthenticated || !loyaltySummary?.is_active) return;
+    if (!authState.isAuthenticated || !loyaltySummary?.is_active || !modeReady) return;
     api
-      .get("/loyalty/checkout-preview")
+      .get("/loyalty/checkout-preview", cartCfg)
       .then((res) => {
         if (res.data.status) setLoyaltyPreview(res.data.data);
       })
       .catch(() => {
         // Silent — loyalty preview is supplementary, checkout still works without it
       });
-  }, [authState.isAuthenticated, loyaltySummary?.is_active, summary?.total]);
+  }, [authState.isAuthenticated, loyaltySummary?.is_active, summary?.total, modeReady, cartCfg]);
 
   // Referral code check — debounced so a mistyped code is caught before
   // checkout instead of silently falling back to paid shipping (step 3 in
@@ -216,9 +268,13 @@ export default function CheckoutPage() {
     try {
       const fd = new FormData();
       fd.append("city_id", String(cityId));
-      const res = await api.post("/summary", fd);
+      const res = await api.post("/summary", fd, cartCfg);
       if (res.data.status) setSummary(res.data.data);
     } catch (error: any) {
+      if (error?.response?.data?.errors?.code === SHARED_CART_UNAVAILABLE) {
+        leaveSharedCart(error.response.data.message);
+        return;
+      }
       const cityError = error.response?.data?.errors?.city_id?.[0];
       if (cityError) toast.error(cityError);
     }
@@ -245,25 +301,32 @@ export default function CheckoutPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    if (!selectedCity && selectedAddressId === null) { toast.error(t("checkout.selectCity")); return; }
-    if (selectedAddressId === null && (!formData.address.trim() || !formData.phone.trim())) {
-      toast.error(t("checkout.fillAddressPhone"));
-      return;
+    if (sharedId && !sharedCart) return;
+    if (!shipsToSender) {
+      if (!selectedCity && selectedAddressId === null) { toast.error(t("checkout.selectCity")); return; }
+      if (selectedAddressId === null && (!formData.address.trim() || !formData.phone.trim())) {
+        toast.error(t("checkout.fillAddressPhone"));
+        return;
+      }
     }
 
     setIsSubmitting(true);
     try {
-      await api.post("/contact", {
-        address: formData.address,
-        phone: formData.phone,
-        order_note: formData.order_note,
-      });
+      // The sender's address is not mine: don't save it as my contact.
+      if (!shipsToSender) {
+        await api.post("/contact", {
+          address: formData.address,
+          phone: formData.phone,
+          order_note: formData.order_note,
+        });
+      }
 
       const fd = new FormData();
       fd.append("payment_method_id", String(paymentMethod));
-      if (selectedAddressId) fd.append("address_id", String(selectedAddressId));
+      if (selectedAddressId && !shipsToSender) fd.append("address_id", String(selectedAddressId));
+      if (shipsToSender && formData.order_note.trim()) fd.append("notes", formData.order_note.trim());
       if (referralCode.trim()) fd.append("referral_code", referralCode.trim());
-      const checkoutRes = await api.post("/checkout", fd);
+      const checkoutRes = await api.post("/checkout", fd, cartCfg);
 
       if (checkoutRes.data.status) {
         const { redirect_url, total, loyalty_points_used, referral_applied, shipping_saved } =
@@ -289,6 +352,10 @@ export default function CheckoutPage() {
         toast.error(checkoutRes.data.message || t("checkout.orderError"));
       }
     } catch (error: any) {
+      if (error?.response?.data?.errors?.code === SHARED_CART_UNAVAILABLE) {
+        leaveSharedCart(error.response.data.message);
+        return;
+      }
       const cityError = error.response?.data?.errors?.city_id?.[0];
       const loyaltyError = error.response?.data?.errors?.loyalty_points?.[0];
       toast.error(cityError || loyaltyError || error.response?.data?.message || t("checkout.orderErrorGeneric"));
@@ -302,7 +369,9 @@ export default function CheckoutPage() {
   );
 
   const hasNewAddress = !!selectedCity && !!formData.address.trim() && !!formData.phone.trim();
-  const canSubmit = (selectedAddressId !== null || hasNewAddress) && paymentMethod;
+  const canSubmit = sharedId
+    ? !!sharedCart && (shipsToSender || selectedAddressId !== null || hasNewAddress) && !!paymentMethod
+    : (selectedAddressId !== null || hasNewAddress) && paymentMethod;
 
   if (authState.isLoading) {
     return (
@@ -315,6 +384,35 @@ export default function CheckoutPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 md:py-10">
       <h1 className="text-xl md:text-2xl font-bold mb-6">{t("checkout.title")}</h1>
+
+      {sharedCart && (
+        <div className="mb-6 rounded-2xl border-2 border-amber-200 bg-amber-50/70 p-4 flex items-start gap-3">
+          <ChatAvatar person={sharedCart.user} size={44} />
+          <div className="flex-1 min-w-0">
+            <p className="font-bold">{t("sharedCart.checkoutBanner", { name: sharedCart.user.name })}</p>
+            <p className="text-xs text-gray-600 mt-0.5">{t("sharedCart.checkoutBannerHint")}</p>
+            {sharedCart.note && (
+              <p className="text-sm mt-2 bg-white rounded-lg px-3 py-2 border border-amber-100" dir="auto">
+                {sharedCart.note}
+              </p>
+            )}
+            {sharedCart.items.length > 0 && (
+              <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
+                {sharedCart.items.map((item) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={item.id}
+                    src={item.product.variant_item?.image || item.product.images?.[0] || "/pl1.jpg"}
+                    alt={item.product.name}
+                    title={`${item.product.name} × ${item.quantity}`}
+                    className="w-12 h-12 rounded-lg object-cover bg-white border border-amber-100 shrink-0"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Steps */}
       <div className="flex items-center justify-center gap-2 md:gap-4 mb-8">
@@ -346,8 +444,30 @@ export default function CheckoutPage() {
                 {t("checkout.shippingInfo")}
               </h3>
 
+              {/* Shared cart shipping to the friend who sent it: their address, read-only */}
+              {shipsToSender && sharedCart?.ship && (
+                <div className="mb-5 rounded-xl border-2 border-black bg-black/5 p-3.5 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <MapPin className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="flex-1 min-w-0 text-sm">
+                    <p className="font-semibold">{t("sharedCart.shipToSenderTitle", { name: sharedCart.user.name })}</p>
+                    <p className="text-xs text-text-muted mt-0.5">
+                      {sharedCart.ship.address}
+                      {sharedCart.ship.city_name && ` — ${sharedCart.ship.city_name}`}
+                    </p>
+                    {(sharedCart.ship.name || sharedCart.ship.phone) && (
+                      <p className="text-xs text-text-faint mt-0.5 flex items-center gap-1">
+                        <Phone className="w-3 h-3" />
+                        {[sharedCart.ship.name, sharedCart.ship.phone].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Saved addresses */}
-              {savedAddresses.length > 0 && (
+              {!shipsToSender && savedAddresses.length > 0 && (
                 <div className="mb-5">
                   <p className="text-xs font-medium text-text-muted mb-2">{t("checkout.savedAddresses")}</p>
                   <div className="space-y-2">
@@ -409,7 +529,7 @@ export default function CheckoutPage() {
               )}
 
               {/* New address: city, address & phone */}
-              {selectedAddressId === null && (
+              {!shipsToSender && selectedAddressId === null && (
                 <>
                   <div className="mb-4" ref={cityRef}>
                     <label className="text-sm font-medium mb-1.5 block">{t("checkout.cityLabel")}</label>
@@ -507,7 +627,7 @@ export default function CheckoutPage() {
             </div>
 
             {/* Sizes — only when the cart has clothes; optional, never blocks the order */}
-            <CheckoutMeasurementsCard />
+            {!sharedId && <CheckoutMeasurementsCard />}
 
             {/* Payment */}
             <div className="card p-5">

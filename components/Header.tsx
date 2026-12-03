@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import {
   Search, ShoppingCart, User, Menu, X, Heart,
-  ChevronDown, LogOut, Package, UserCircle, Award, MessageCircle
+  ChevronDown, LogOut, Package, UserCircle, Award, MessageCircle, Gift
 } from 'lucide-react'
 import { useChat } from '@/context/ChatContext'
 import api from '@/lib/api'
@@ -287,6 +287,15 @@ export default function Header() {
                 {cartState.count > 0 && (
                   <span className="absolute -top-1 -end-1 bg-red-600 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
                     {cartState.count > 99 ? '99+' : cartState.count}
+                  </span>
+                )}
+                {/* A friend sent a cart to pay: a gift dot on the other corner. */}
+                {(chatSummary.shared_carts ?? 0) > 0 && (
+                  <span
+                    className="absolute -top-1 -start-1 bg-amber-500 text-white rounded-full h-4 w-4 flex items-center justify-center"
+                    title={t('sharedCart.incomingTitle')}
+                  >
+                    <Gift className="h-2.5 w-2.5" />
                   </span>
                 )}
               </Button>
