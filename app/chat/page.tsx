@@ -3,7 +3,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
-import { Image as ImageIcon, Loader2, MessageCircle, ShoppingBag, UserPlus, Users } from "lucide-react";
+import { Bell, BellOff, Image as ImageIcon, Loader2, MessageCircle, ShoppingBag, UserPlus, Users } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useChat } from "@/context/ChatContext";
@@ -11,6 +11,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import ChatAvatar from "@/components/chat/ChatAvatar";
 import ChatThread from "@/components/chat/ChatThread";
 import type { Conversation } from "@/utils/Types/chat";
+import { isChatSoundOn, setChatSoundOn } from "@/lib/chatSound";
 
 const LIST_POLL_MS = 15_000;
 
@@ -153,6 +154,8 @@ function ChatPageInner() {
               <MessageCircle className="w-5 h-5" />
               {t("chat.chatTitle")}
             </h1>
+            <div className="flex items-center">
+            <SoundToggle />
             <Link href="/account/friends" className="relative p-2 text-gray-600 hover:text-black" title={t("chat.friendsNav")}>
               <Users className="w-5 h-5" />
               {summary.friend_requests > 0 && (
@@ -161,6 +164,7 @@ function ChatPageInner() {
                 </span>
               )}
             </Link>
+            </div>
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto">
@@ -221,5 +225,30 @@ function ChatPageInner() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Sound on/off for new messages, kept in this browser. Switching it on plays it once. */
+function SoundToggle() {
+  const { t } = useLanguage();
+  // Read after mount: the server render can't see localStorage.
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(isChatSoundOn()), []);
+
+  const label = on ? t("chat.soundIsOn") : t("chat.soundIsOff");
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setChatSoundOn(!on);
+        setOn(!on);
+      }}
+      className="p-2 text-gray-600 hover:text-black"
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+    >
+      {on ? <Bell className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
+    </button>
   );
 }

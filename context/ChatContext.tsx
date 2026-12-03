@@ -12,6 +12,7 @@ import {
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import type { ChatConfig, ChatEvent, ChatSummary } from "@/utils/Types/chat";
+import { bindChatSoundUnlock, playChatDing } from "@/lib/chatSound";
 
 /**
  * The customer's live link to chat: the unread badge in the header and the
@@ -62,15 +63,42 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // The last counts seen, to ring when they go up. null: nothing seen yet
+  // (the first load after sign-in never rings).
+  const lastSummary = useRef<ChatSummary | null>(null);
+  const liveRef = useRef(false);
+  useEffect(() => {
+    liveRef.current = realtimeConnected;
+  }, [realtimeConnected]);
+
   const loadSummary = useCallback(async () => {
     if (!userId) return;
     try {
       const res = await api.get("/chat/summary");
-      if (res.data?.status) setSummary(res.data.data);
+      if (res.data?.status) {
+        const next: ChatSummary = res.data.data;
+        const prev = lastSummary.current;
+        // With a live socket the event itself rang. Without one, a count
+        // that went up is the only sign something new arrived.
+        if (
+          prev &&
+          !liveRef.current &&
+          (next.unread_messages > prev.unread_messages || next.friend_requests > prev.friend_requests)
+        ) {
+          playChatDing();
+        }
+        lastSummary.current = next;
+        setSummary(next);
+      }
     } catch {
       /* the badge just keeps its last value */
     }
   }, [userId]);
+
+  // Browsers allow sound only after a first click or key press on the page.
+  useEffect(() => {
+    bindChatSoundUnlock();
+  }, []);
 
   // Several events can land together (a burst of messages): one request.
   const refreshSummary = useCallback(() => {
@@ -86,6 +114,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
+    lastSummary.current = null;
     api
       .get("/chat/config")
       .then((res) => {
@@ -166,9 +195,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         emit({ type, ...data } as ChatEvent);
         if (type === "message.sent") {
           const mine = Number(data?.message?.sender_id) === userId;
-          const onScreen = Number(data?.conversation_id) === activeConversation.current;
-          if (!mine && !onScreen) refreshSummary();
+          const open = Number(data?.conversation_id) === activeConversation.current;
+          const visible = document.visibilityState === "visible";
+          // Open on screen: the thread marks it read, so it isn't unread.
+          if (!mine && !(open && visible)) refreshSummary();
+          // Ring unless they are looking right at it (open, on screen, and
+          // this window has focus: a second window side by side still rings).
+          if (!mine && !(open && visible && document.hasFocus())) playChatDing();
         } else {
+          if (type === "friend.request" || type === "friend.accepted") playChatDing();
           refreshSummary();
         }
       };

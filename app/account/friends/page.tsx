@@ -7,7 +7,7 @@ import api from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { useChat } from "@/context/ChatContext";
 import ChatAvatar from "@/components/chat/ChatAvatar";
-import type { ChatPerson, FriendsResponse, LookupResult } from "@/utils/Types/chat";
+import type { ChatPerson, FriendStatus, FriendsResponse, LookupResult } from "@/utils/Types/chat";
 
 function errorMessage(err: any, fallback: string): string {
   const data = err?.response?.data;
@@ -17,6 +17,7 @@ function errorMessage(err: any, fallback: string): string {
 }
 
 const FRIENDS_POLL_MS = 20_000;
+const SEARCH_MIN_LENGTH = 3;
 
 export default function FriendsPage() {
   const { t } = useLanguage();
@@ -27,8 +28,10 @@ export default function FriendsPage() {
 
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
-  const [result, setResult] = useState<LookupResult | null>(null);
-  const [notFound, setNotFound] = useState<string | null>(null);
+  // null: nothing searched yet. []: searched, no one matched.
+  const [results, setResults] = useState<LookupResult[] | null>(null);
+  const [searchedFor, setSearchedFor] = useState("");
+  const searchSeq = useRef(0);
 
   const [username, setUsername] = useState("");
 
@@ -89,14 +92,14 @@ export default function FriendsPage() {
     };
   }, [realtimeConnected, load]);
 
-  const run = async (key: string, action: () => Promise<any>, after?: () => void) => {
+  const run = async (key: string, action: () => Promise<any>, after?: (res: any) => void) => {
     setBusy(key);
     try {
       const res = await action();
       if (res?.data?.message) toast.success(res.data.message);
       await load();
       refreshSummary();
-      after?.();
+      after?.(res);
     } catch (err) {
       toast.error(errorMessage(err, t("common.error")));
     } finally {
@@ -104,28 +107,45 @@ export default function FriendsPage() {
     }
   };
 
-  const lookup = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const q = query.trim().replace(/^@/, "");
-    if (!q) return;
-    setSearching(true);
-    setResult(null);
-    setNotFound(null);
-    try {
-      const res = await api.get("/friends/lookup", { params: { username: q } });
-      setResult(res.data.data);
-    } catch (err: any) {
-      if (err?.response?.status === 404) setNotFound(err.response.data?.message || "");
-      else toast.error(errorMessage(err, t("common.error")));
-    } finally {
-      setSearching(false);
-    }
+  // Part of a username is enough: "boda" finds boda_07 and boda_17.
+  const search = useCallback(
+    async (raw: string) => {
+      const q = raw.trim().replace(/^@/, "");
+      const seq = ++searchSeq.current;
+      if (q.length < SEARCH_MIN_LENGTH) {
+        setResults(null);
+        setSearching(false);
+        return;
+      }
+      setSearching(true);
+      try {
+        const res = await api.get("/friends/search", { params: { q } });
+        // A slower, older search must not overwrite a newer one.
+        if (seq !== searchSeq.current) return;
+        setResults(res.data?.data ?? []);
+        setSearchedFor(q);
+      } catch (err) {
+        if (seq === searchSeq.current) toast.error(errorMessage(err, t("common.error")));
+      } finally {
+        if (seq === searchSeq.current) setSearching(false);
+      }
+    },
+    [t],
+  );
+
+  // Results follow the typing, after a short pause.
+  useEffect(() => {
+    const timer = setTimeout(() => search(query), 400);
+    return () => clearTimeout(timer);
+  }, [query, search]);
+
+  const submitSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    search(query);
   };
 
   const sendRequest = (person: ChatPerson) =>
-    run(`req-${person.id}`, () => api.post("/friends/requests", { username: person.username }), () =>
-      setResult((r) => (r ? { ...r, status: "request_sent" } : r)),
-    );
+    run(`req-${person.id}`, () => api.post("/friends/requests", { username: person.username }));
 
   const saveUsername = (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,6 +165,20 @@ export default function FriendsPage() {
   }
 
   const { me, friends, requests, blocked } = data;
+
+  // The lists on this page are the truth, so a search result's status follows
+  // them: it can't go stale after an accept, an unfriend or a block.
+  const statusOf = (id: number): FriendStatus | null => {
+    if (blocked.some((b) => b.id === id)) return null;
+    if (friends.some((f) => f.id === id)) return "friends";
+    if (requests.outgoing.some((r) => r.user.id === id)) return "request_sent";
+    if (requests.incoming.some((r) => r.user.id === id)) return "request_received";
+    return "none";
+  };
+  const shownResults = (results ?? []).flatMap((r) => {
+    const status = statusOf(r.id);
+    return status ? [{ ...r, status }] : [];
+  });
 
   return (
     <div className="space-y-4">
@@ -189,7 +223,7 @@ export default function FriendsPage() {
             <UserPlus className="w-4 h-4" />
             {t("chat.addFriend")}
           </h3>
-          <form onSubmit={lookup} className="flex gap-2">
+          <form onSubmit={submitSearch} className="flex gap-2">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -199,7 +233,7 @@ export default function FriendsPage() {
             />
             <button
               type="submit"
-              disabled={searching || !query.trim()}
+              disabled={searching || query.trim().replace(/^@/, "").length < SEARCH_MIN_LENGTH}
               className="rounded-lg bg-black text-white px-4 py-2 text-sm font-semibold disabled:opacity-50 flex items-center gap-1.5"
             >
               {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
@@ -207,42 +241,57 @@ export default function FriendsPage() {
             </button>
           </form>
 
-          {notFound !== null && <p className="text-sm text-gray-500">{notFound}</p>}
+          {(() => {
+            const typed = query.trim().replace(/^@/, "");
+            if (typed.length > 0 && typed.length < SEARCH_MIN_LENGTH) {
+              return <p className="text-sm text-gray-500">{t("chat.searchMinChars", { n: String(SEARCH_MIN_LENGTH) })}</p>;
+            }
+            if (results && results.length === 0 && !searching) {
+              return <p className="text-sm text-gray-500">{t("chat.noSearchResults", { q: searchedFor })}</p>;
+            }
+            return null;
+          })()}
 
-          {result && (
-            <div className="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
-              <ChatAvatar person={result} />
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate">{result.name}</div>
-                <div className="text-xs text-gray-500 truncate" dir="ltr">@{result.username}</div>
-              </div>
-              {result.status === "none" && (
-                <button
-                  onClick={() => sendRequest(result)}
-                  disabled={busy === `req-${result.id}`}
-                  className="rounded-lg bg-black text-white px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
-                >
-                  {t("chat.sendRequest")}
-                </button>
-              )}
-              {result.status === "request_sent" && (
-                <span className="text-sm text-gray-500">{t("chat.requestSentLabel")}</span>
-              )}
-              {result.status === "request_received" && (
-                <button
-                  onClick={() => sendRequest(result)}
-                  disabled={busy === `req-${result.id}`}
-                  className="rounded-lg bg-black text-white px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
-                >
-                  {t("chat.acceptTheirRequest")}
-                </button>
-              )}
-              {result.status === "friends" && (
-                <Link href={`/chat?with=${result.id}`} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold">
-                  {t("chat.message")}
-                </Link>
-              )}
-              {result.status === "self" && <span className="text-sm text-gray-500">{t("chat.thatsYou")}</span>}
+          {shownResults.length > 0 && (
+            <div className="space-y-2">
+              {shownResults.map((result) => (
+                <div key={result.id} className="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
+                  <ChatAvatar person={result} />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold truncate">{result.name}</div>
+                    <div className="text-xs text-gray-500 truncate" dir="ltr">@{result.username}</div>
+                  </div>
+                  {result.status === "none" && (
+                    <button
+                      onClick={() => sendRequest(result)}
+                      disabled={busy === `req-${result.id}`}
+                      className="rounded-lg bg-black text-white px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+                    >
+                      {t("chat.sendRequest")}
+                    </button>
+                  )}
+                  {result.status === "request_sent" && (
+                    <span className="text-sm text-gray-500">{t("chat.requestSentLabel")}</span>
+                  )}
+                  {result.status === "request_received" && (
+                    <button
+                      onClick={() => sendRequest(result)}
+                      disabled={busy === `req-${result.id}`}
+                      className="rounded-lg bg-black text-white px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+                    >
+                      {t("chat.acceptTheirRequest")}
+                    </button>
+                  )}
+                  {result.status === "friends" && (
+                    <Link
+                      href={`/chat?with=${result.id}`}
+                      className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold"
+                    >
+                      {t("chat.message")}
+                    </Link>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>

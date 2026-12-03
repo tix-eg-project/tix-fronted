@@ -151,5 +151,13 @@ export interface Competition {
   is_final: boolean;
   prizes: CompetitionPrize[];
   leaderboard: CompetitionRow[];
-  me: { rank: number; score: number; prize: string | null } | null;
+  /** How many customers are on the board (everyone who earned points). */
+  participants?: number;
+  me: {
+    rank: number;
+    score: number;
+    prize: string | null;
+    /** The rank right above and the points to reach it (0 = tied). null when first or final. */
+    next?: { rank: number; gap: number } | null;
+  } | null;
 }
