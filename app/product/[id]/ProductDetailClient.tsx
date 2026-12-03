@@ -453,7 +453,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
   // balance we already have via useLoyaltySummary — not invented, just compared.
   const isPointsProduct = product.points_price != null;
   const pointsShort =
-    isPointsProduct && loyaltySummary ? Math.max(0, product.points_price! - loyaltySummary.balance) : 0;
+    isPointsProduct && loyaltySummary ? Math.max(0, product.points_price! - (loyaltySummary.available_balance ?? loyaltySummary.balance)) : 0;
   const insufficientPoints = isPointsProduct && loyaltySummary != null && pointsShort > 0;
 
   // The merchant's own size chart from the dashboard. No chart, no link - the

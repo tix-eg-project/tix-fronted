@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { User, Package, Heart, LogOut, RotateCcw, MapPin, Award, Gift } from 'lucide-react'
+import { User, Package, Heart, LogOut, RotateCcw, MapPin, Award, Gift, ListChecks, Trophy } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useLoyaltySummary } from '@/utils/useLoyaltySummary'
@@ -24,7 +24,11 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     // default/while loading so it doesn't flicker in after the page settles.
     ...(loyaltySummary?.is_active === false
       ? []
-      : [{ href: '/account/points', label: t('loyalty.navLabel'), icon: Award }]),
+      : [
+          { href: '/account/points', label: t('loyalty.navLabel'), icon: Award },
+          { href: '/account/tasks', label: t('loyalty.tasksLink'), icon: ListChecks },
+          { href: '/competition', label: t('loyalty.competitionLink'), icon: Trophy },
+        ]),
     ...(referral?.is_active === false
       ? []
       : [{ href: '/account/referral', label: t('referral.navLabel'), icon: Gift }]),

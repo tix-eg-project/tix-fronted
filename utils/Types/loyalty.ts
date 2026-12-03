@@ -1,6 +1,14 @@
 export interface LoyaltySummary {
   is_active: boolean;
+  /** Every point the customer holds, including ones still on hold. */
   balance: number;
+  /** What can be spent right now: show this as the usable balance. */
+  available_balance: number;
+  /** Earned but still inside the return period. */
+  pending_points: number;
+  /** When the soonest held points unlock (ISO 8601), or null. */
+  next_release_at: string | null;
+  hold_days: number;
   earn_rate_amount: number;
   max_points_per_order: number;
   products_count: number;
@@ -12,7 +20,11 @@ export type LoyaltyHistoryType =
   | "refunded"
   | "reverted"
   | "manual_add"
-  | "manual_deduct";
+  | "manual_deduct"
+  | "referral"
+  | "referral_revoked"
+  | "task"
+  | "task_revoked";
 
 export interface LoyaltyHistoryItem {
   id: number;
@@ -22,6 +34,9 @@ export interface LoyaltyHistoryItem {
   direction: "in" | "out";
   note: string | null;
   created_at: string;
+  /** When these points become spendable (ISO 8601), or null if never held. */
+  available_at: string | null;
+  is_locked: boolean;
 }
 
 export interface LoyaltyHistoryResponse {
@@ -36,6 +51,7 @@ export interface LoyaltyHistoryResponse {
 
 export interface LoyaltyCheckoutPreview {
   balance: number;
+  available_balance: number;
   points_required: number;
   points_after: number;
   enough_points: boolean;
@@ -55,6 +71,7 @@ export interface LoyaltyProduct {
 
 export interface LoyaltyProductsResponse {
   balance: number;
+  available_balance: number;
   items: LoyaltyProduct[];
   meta: {
     current_page: number;
@@ -62,4 +79,77 @@ export interface LoyaltyProductsResponse {
     per_page: number;
     total: number;
   };
+}
+
+export type LoyaltyTaskProofType = "link" | "image" | "link_or_image";
+export type LoyaltyTaskSubmissionStatus = "pending" | "approved" | "rejected" | "revoked";
+
+export interface LoyaltyTask {
+  id: number;
+  title: string;
+  description: string | null;
+  points: number;
+  proof_type: LoyaltyTaskProofType;
+  /** null = no limit */
+  max_per_user: number | null;
+  /** null = no limit */
+  remaining: number | null;
+  can_submit: boolean;
+  ends_at: string | null;
+  last_status: LoyaltyTaskSubmissionStatus | null;
+}
+
+export interface LoyaltyTaskSubmission {
+  id: number;
+  task_id: number;
+  task_title: string | null;
+  link: string | null;
+  has_image: boolean;
+  status: LoyaltyTaskSubmissionStatus;
+  points: number;
+  /** The admin's reason, only on rejected / revoked. */
+  note: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export interface LoyaltyTaskSubmissionsResponse {
+  items: LoyaltyTaskSubmission[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+}
+
+export type CompetitionStatus = "scheduled" | "running" | "settling" | "ended" | "finalized";
+
+export interface CompetitionPrize {
+  rank_from: number;
+  rank_to: number;
+  title: string;
+  image: string | null;
+}
+
+export interface CompetitionRow {
+  rank: number;
+  name: string;
+  score: number;
+  prize: string | null;
+  is_me: boolean;
+}
+
+export interface Competition {
+  id: number;
+  title: string;
+  description: string | null;
+  status: CompetitionStatus;
+  starts_at: string | null;
+  ends_at: string | null;
+  results_final_at: string | null;
+  is_final: boolean;
+  prizes: CompetitionPrize[];
+  leaderboard: CompetitionRow[];
+  me: { rank: number; score: number; prize: string | null } | null;
 }

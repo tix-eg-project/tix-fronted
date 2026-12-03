@@ -218,7 +218,7 @@ export default function Header() {
                           {t('loyalty.navLabel')}
                         </span>
                         {loyaltySummary && (
-                          <span className="text-xs font-semibold text-gray-500">{loyaltySummary.balance}</span>
+                          <span className="text-xs font-semibold text-gray-500">{loyaltySummary.available_balance ?? loyaltySummary.balance}</span>
                         )}
                       </Link>
                     )}
@@ -250,7 +250,7 @@ export default function Header() {
                 <span className="hidden sm:inline whitespace-nowrap">{t('loyalty.navLabel')}</span>
                 {loyaltySummary && (
                   <span className="hidden sm:inline rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold leading-none text-gray-600">
-                    {loyaltySummary.balance}
+                    {loyaltySummary.available_balance ?? loyaltySummary.balance}
                   </span>
                 )}
               </Link>

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Award, ArrowDownCircle, ArrowUpCircle, Loader2, Gift, Package } from "lucide-react";
+import Link from "next/link";
+import { Award, ArrowDownCircle, ArrowUpCircle, Loader2, Gift, Package, Clock, ListChecks, Trophy } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -63,6 +64,13 @@ export default function PointsPage() {
       .finally(() => setShopLoading(false));
   }, [authState.isAuthenticated, summary?.is_active, shopPage, affordableOnly, lang]);
 
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "en" ? "en-US" : "ar-EG", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+
   if (authState.isLoading || summaryLoading) {
     return (
       <div className="card p-6 flex justify-center py-20">
@@ -90,6 +98,11 @@ export default function PointsPage() {
     );
   }
 
+  // New points sit on hold for the return period, so what can be spent is
+  // `available_balance`, not the whole `balance`.
+  const available = summary.available_balance ?? summary.balance;
+  const pending = summary.pending_points ?? 0;
+
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-bold">{t("loyalty.pageTitle")}</h2>
@@ -101,10 +114,15 @@ export default function PointsPage() {
             <Award className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-sm text-text-muted">{t("loyalty.balanceLabel")}</p>
+            <p className="text-sm text-text-muted">{t("loyalty.availableLabel")}</p>
             <p className="text-2xl font-bold">
-              {summary.balance} <span className="text-sm font-medium text-text-muted">{t("loyalty.pointsUnit")}</span>
+              {available} <span className="text-sm font-medium text-text-muted">{t("loyalty.pointsUnit")}</span>
             </p>
+            {pending > 0 && (
+              <p className="text-xs text-text-muted mt-0.5">
+                {t("loyalty.totalLabel", { points: summary.balance })}
+              </p>
+            )}
             <p className="text-xs text-text-faint mt-0.5">
               {t("loyalty.earnRateNote", { amount: summary.earn_rate_amount })}
             </p>
@@ -115,6 +133,45 @@ export default function PointsPage() {
             )}
           </div>
         </div>
+
+        {pending > 0 && (
+          <div className="mt-4 flex items-start gap-2 rounded-xl bg-surface-2 p-3 text-sm">
+            <Clock className="w-4 h-4 mt-0.5 shrink-0 text-text-muted" />
+            <div>
+              <p className="font-medium">{t("loyalty.pendingLabel", { points: pending })}</p>
+              {summary.next_release_at && (
+                <p className="text-xs text-text-muted">
+                  {t("loyalty.pendingNextRelease", { date: formatDate(summary.next_release_at) })}
+                </p>
+              )}
+              <p className="text-xs text-text-faint mt-0.5">
+                {t("loyalty.holdExplain", { days: summary.hold_days ?? 14 })}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Ways to earn more */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Link href="/account/tasks" className="card p-4 flex items-center gap-3 hover:border-black transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-surface-2 flex items-center justify-center shrink-0">
+            <ListChecks className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-bold text-sm">{t("loyalty.tasksLink")}</p>
+            <p className="text-xs text-text-muted">{t("loyalty.tasksLinkDesc")}</p>
+          </div>
+        </Link>
+        <Link href="/competition" className="card p-4 flex items-center gap-3 hover:border-black transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-surface-2 flex items-center justify-center shrink-0">
+            <Trophy className="w-5 h-5 text-red-600" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-bold text-sm">{t("loyalty.competitionLink")}</p>
+            <p className="text-xs text-text-muted">{t("loyalty.competitionLinkDesc")}</p>
+          </div>
+        </Link>
       </div>
 
       {/* Points shop — only renders once we know there's something to show */}
@@ -205,10 +262,7 @@ export default function PointsPage() {
             <div className="space-y-2">
               {items.map((item) => {
                 const isIn = item.direction === "in";
-                const date = new Date(item.created_at).toLocaleDateString(
-                  lang === "en" ? "en-US" : "ar-EG",
-                  { year: "numeric", month: "short", day: "numeric" },
-                );
+                const date = formatDate(item.created_at);
                 return (
                   <div
                     key={item.id}
@@ -228,6 +282,14 @@ export default function PointsPage() {
                         {item.order_id ? ` · ${t("account.orderHash")}${item.order_id}` : ""}
                       </p>
                       {item.note && <p className="text-xs text-text-muted mt-0.5">{item.note}</p>}
+                      {item.is_locked && (
+                        <p className="inline-flex items-center gap-1 text-xs text-amber-700 bg-amber-50 rounded-full px-2 py-0.5 mt-1">
+                          <Clock className="w-3 h-3" />
+                          {item.available_at && new Date(item.available_at) > new Date()
+                            ? t("loyalty.lockedUntil", { date: formatDate(item.available_at) })
+                            : t("loyalty.lockedReturn")}
+                        </p>
+                      )}
                     </div>
                     <div className={`shrink-0 text-sm font-bold ${isIn ? "text-success" : "text-error"}`}>
                       {isIn ? "+" : "-"}
