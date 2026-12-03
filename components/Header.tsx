@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import {
   Search, ShoppingCart, User, Menu, X, Heart,
-  ChevronDown, LogOut, Package, UserCircle, Award, MessageCircle, Gift
+  ChevronDown, LogOut, Package, UserCircle, Award, MessageCircle, Gift, Clock
 } from 'lucide-react'
 import { useChat } from '@/context/ChatContext'
 import api from '@/lib/api'
@@ -221,7 +221,12 @@ export default function Header() {
                           {t('loyalty.navLabel')}
                         </span>
                         {loyaltySummary && (
-                          <span className="text-xs font-semibold text-gray-500">{loyaltySummary.available_balance ?? loyaltySummary.balance}</span>
+                          <span className="text-xs font-semibold text-gray-500">
+                            {loyaltySummary.available_balance ?? loyaltySummary.balance}
+                            {(loyaltySummary.pending_points ?? 0) > 0 && (
+                              <span className="text-amber-600"> (+{loyaltySummary.pending_points})</span>
+                            )}
+                          </span>
                         )}
                       </Link>
                     )}
@@ -254,6 +259,16 @@ export default function Header() {
                 {loyaltySummary && (
                   <span className="hidden sm:inline rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold leading-none text-gray-600">
                     {loyaltySummary.available_balance ?? loyaltySummary.balance}
+                  </span>
+                )}
+                {/* Earned but still in the return window: without this the
+                    chip read 0 right after a delivery and looked like nothing came. */}
+                {(loyaltySummary?.pending_points ?? 0) > 0 && (
+                  <span
+                    className="hidden sm:inline-flex items-center gap-0.5 rounded-full bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-700"
+                    title={t('loyalty.pendingLabel', { points: loyaltySummary!.pending_points })}
+                  >
+                    <Clock className="h-2.5 w-2.5" />+{loyaltySummary!.pending_points}
                   </span>
                 )}
               </Link>
