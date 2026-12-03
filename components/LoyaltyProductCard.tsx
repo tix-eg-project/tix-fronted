@@ -24,8 +24,9 @@ export default function LoyaltyProductCard({ id, name, images, points_price, aff
       return;
     }
     try {
-      await addToCart(id);
-      toast.success(t("products.addedToCart"));
+      const { outcome } = await addToCart(id);
+      if (outcome === "already") toast.info(t("products.alreadyInCart"));
+      else toast.success(t("products.addedToCart"));
     } catch {
       toast.error(t("common.error"));
     }

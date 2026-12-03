@@ -210,7 +210,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
 
   const endLightboxDrag = () => { lightboxDragRef.current = null; };
 
-  const { addToCart } = useCart();
+  const { addToCart, state: cartState } = useCart();
   const { state: authState } = useAuth();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { t, lang, dir } = useLanguage();
@@ -360,8 +360,11 @@ export default function ProductDetailClient({ productId }: { productId: string }
     }
     try {
       setAddingToCart(true);
-      await addToCart(product!.id, quantity, selectedItem?.id || null);
-      toast.success(t('product.addedToCart'));
+      // Already in the cart: it takes the quantity picked here, or says so.
+      const res = await addToCart(product!.id, quantity, selectedItem?.id || null, null, { setQuantity: true });
+      if (res.outcome === 'already') toast.info(t('product.alreadyInCart'));
+      else if (res.outcome === 'updated') toast.success(t('product.cartQtyUpdated', { qty: res.quantity }));
+      else toast.success(t('product.addedToCart'));
     } catch (error: any) {
       toast.error(error.response?.data?.message || t('product.errorAdding'));
     } finally {
@@ -492,17 +495,22 @@ export default function ProductDetailClient({ productId }: { productId: string }
     }
     try {
       setAddingToCart(true);
+      // Lines already in the cart keep their quantity.
+      let added = 0;
       // Add main product if selected
       if (selectedBoughtTogether.includes(String(product.id))) {
-        await addToCart(product.id, 1, selectedItem?.id || null);
+        const res = await addToCart(product.id, 1, selectedItem?.id || null);
+        if (res.outcome !== 'already') added++;
       }
       // Add other selected products
       for (const prodId of selectedBoughtTogether) {
         if (prodId !== String(product.id)) {
-          await addToCart(Number(prodId), 1);
+          const res = await addToCart(Number(prodId), 1);
+          if (res.outcome !== 'already') added++;
         }
       }
-      toast.success(t('product.selectedProductsAdded'));
+      if (added === 0) toast.info(t('product.allAlreadyInCart'));
+      else toast.success(t('product.selectedProductsAdded'));
     } catch (error: any) {
       toast.error(t('product.errorAddingProducts'));
     } finally {
@@ -994,7 +1002,8 @@ export default function ProductDetailClient({ productId }: { productId: string }
               if (!authState.isAuthenticated) { toast.info(t('product.loginFirst')); return; }
               try {
                 setAddingToCart(true);
-                await addToCart(product!.id, quantity, selectedItem?.id || null);
+                // Already in the cart: no second line, just the quantity picked here.
+                await addToCart(product!.id, quantity, selectedItem?.id || null, null, { setQuantity: true });
                 router.push('/checkout');
               } catch (error: any) {
                 toast.error(error.response?.data?.message || t('product.errorAdding'));
@@ -1016,6 +1025,26 @@ export default function ProductDetailClient({ productId }: { productId: string }
             <ShoppingCart className="w-5 h-5" />
             {t('product.addToCart')}
           </button>
+
+          {/* Already in the cart (this size/colour): say so before they press add again. */}
+          {(() => {
+            const line = cartState.items.find(
+              (i) =>
+                Number(i.productId) === Number(product.id) &&
+                (i.variant_item_id ? Number(i.variant_item_id) : null) === (selectedItem?.id ? Number(selectedItem.id) : null),
+            );
+            if (!line) return null;
+            return (
+              <p className="mt-2 text-xs text-green-700 flex items-center justify-center gap-1.5">
+                <CheckCircle className="w-3.5 h-3.5" />
+                {t('product.inCartHint', { qty: line.quantity })}
+                <span className="text-gray-300">·</span>
+                <Link href="/cart" className="font-semibold underline">
+                  {t('product.viewCart')}
+                </Link>
+              </p>
+            );
+          })()}
 
           {/* Add to Wishlist */}
           <button

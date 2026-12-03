@@ -84,8 +84,9 @@ export default function ProductCard({
       return;
     }
     try {
-      await addToCart(id);
-      toast.success(t("products.addedToCart"));
+      const { outcome } = await addToCart(id);
+      if (outcome === "already") toast.info(t("products.alreadyInCart"));
+      else toast.success(t("products.addedToCart"));
     } catch {
       toast.error(t("common.error"));
     }

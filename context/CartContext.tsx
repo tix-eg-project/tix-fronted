@@ -1,8 +1,28 @@
 "use client";
-import { createContext, useContext, useReducer, useEffect, ReactNode, useCallback } from "react";
+import { createContext, useContext, useReducer, useEffect, useRef, ReactNode, useCallback } from "react";
 import api from "@/lib/api";
 import { getCookie } from "cookies-next";
-import type { CartAction, CartContextType, CartItem, CartState } from "@/utils/Types/cart";
+import type { AddToCartOptions, AddToCartResult, CartAction, CartContextType, CartItem, CartState } from "@/utils/Types/cart";
+
+function toCartItem(item: any): CartItem {
+  return {
+    id: item.id,
+    productId: item.product?.id,
+    name: item.product?.name || "",
+    price: item.product?.variant_item?.price_after || item.product?.price_after || 0,
+    originalPrice: item.product?.variant_item?.price_before || item.product?.price_before,
+    quantity: item.quantity,
+    image: item.product?.variant_item?.image || item.product?.images?.[0] || item.product?.image || "",
+    variant_item_id: item.product?.variant_item?.id,
+    selections: item.product?.variant_item?.selections || [],
+    pointsPrice: item.product?.points_price ?? null,
+  };
+}
+
+/** Same product and same size/colour (or both without one). */
+function sameLine(item: CartItem, productId: number, variantItemId: number | null) {
+  return Number(item.productId) === productId && (item.variant_item_id ? Number(item.variant_item_id) : null) === variantItemId;
+}
 
 function recalculate(items: CartItem[]) {
   return {
@@ -60,40 +80,82 @@ export function CartProvider({ children }: { children: ReactNode }) {
     isLoading: false,
   });
 
+  // The lines as last loaded, readable from callbacks without going stale.
+  // loaded: false until the first /cart answer (or after the cart is cleared).
+  const itemsRef = useRef<CartItem[]>([]);
+  const loadedRef = useRef(false);
+
+  const loadItems = useCallback(async (): Promise<CartItem[] | null> => {
+    const token = (typeof window !== "undefined" ? localStorage.getItem("token") : null) || getCookie("auth_token");
+    if (!token) return null;
+
+    const response = await api.get("/cart");
+    if (response.data.status && Array.isArray(response.data.data)) {
+      const items: CartItem[] = response.data.data.map(toCartItem);
+      itemsRef.current = items;
+      loadedRef.current = true;
+      dispatch({ type: "SET_ITEMS", payload: items });
+      return items;
+    }
+    return null;
+  }, []);
+
   const refreshCart = useCallback(async () => {
     const token = (typeof window !== "undefined" ? localStorage.getItem("token") : null) || getCookie("auth_token");
     if (!token) return;
 
     dispatch({ type: "SET_LOADING", payload: true });
     try {
-      const response = await api.get("/cart");
-      if (response.data.status && Array.isArray(response.data.data)) {
-        const items: CartItem[] = response.data.data.map((item: any) => ({
-          id: item.id,
-          productId: item.product?.id,
-          name: item.product?.name || "",
-          price: item.product?.variant_item?.price_after || item.product?.price_after || 0,
-          originalPrice: item.product?.variant_item?.price_before || item.product?.price_before,
-          quantity: item.quantity,
-          image: item.product?.variant_item?.image || item.product?.images?.[0] || item.product?.image || "",
-          variant_item_id: item.product?.variant_item?.id,
-          selections: item.product?.variant_item?.selections || [],
-          pointsPrice: item.product?.points_price ?? null,
-        }));
-        dispatch({ type: "SET_ITEMS", payload: items });
-      }
+      const items = await loadItems();
+      if (!items) dispatch({ type: "SET_LOADING", payload: false });
     } catch {
       dispatch({ type: "SET_LOADING", payload: false });
     }
-  }, []);
+  }, [loadItems]);
 
   // Fetch cart on mount (if logged in)
   useEffect(() => {
     refreshCart();
   }, [refreshCart]);
 
+  /**
+   * The backend's /cart/add REPLACES a line that is already there with the
+   * quantity sent. So a second "add" from a product card (quantity 1) used to
+   * drop a line of 3 back to 1 and still say "added". Now:
+   * - already there, from a card: nothing changes, outcome "already";
+   * - already there, from the product page (setQuantity: the customer picked
+   *   a quantity): the line takes that quantity, outcome "updated", or
+   *   "already" when it is the same.
+   */
   const addToCart = useCallback(
-    async (productId: number | string, quantity: number = 1, variantItemId?: number | null, offerId?: number | string | null) => {
+    async (
+      productId: number | string,
+      quantity: number = 1,
+      variantItemId?: number | null,
+      offerId?: number | string | null,
+      options?: AddToCartOptions,
+    ): Promise<AddToCartResult> => {
+      if (!offerId) {
+        let items: CartItem[] | null = loadedRef.current ? itemsRef.current : null;
+        if (!items) {
+          try {
+            items = await loadItems();
+          } catch {
+            items = null;
+          }
+        }
+        const existing = items?.find((i) => sameLine(i, Number(productId), variantItemId ? Number(variantItemId) : null));
+        if (existing) {
+          const wanted = Math.min(MAX_QTY, Math.max(1, Math.floor(quantity) || 1));
+          if (!options?.setQuantity || wanted === existing.quantity) {
+            return { outcome: "already", quantity: existing.quantity };
+          }
+          await api.put(`/cart/${existing.id}`, { quantity: wanted });
+          await refreshCart();
+          return { outcome: "updated", quantity: wanted };
+        }
+      }
+
       const formData = new FormData();
       formData.append("product_id", String(productId));
       formData.append("quantity", String(quantity));
@@ -108,13 +170,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "multipart/form-data" },
       });
 
-      if (response.data.status) {
-        await refreshCart();
+      if (!response.data.status) {
+        // Never report a refused add as added.
+        throw Object.assign(new Error(response.data.message || "add to cart failed"), { response: { data: response.data } });
       }
+      await refreshCart();
 
-      return response.data;
+      return { outcome: "added", quantity };
     },
-    [refreshCart],
+    [refreshCart, loadItems],
   );
 
   const removeFromCart = useCallback(
@@ -145,8 +209,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const clearCart = useCallback(() => {
+    // Signed out (or the cart emptied): the next add asks the server again.
+    loadedRef.current = false;
+    itemsRef.current = [];
     dispatch({ type: "CLEAR_CART" });
   }, []);
+
+  // Quantity changes and removals update the state first: keep the ref on it.
+  useEffect(() => {
+    itemsRef.current = state.items;
+  }, [state.items]);
 
   return (
     <CartContext.Provider

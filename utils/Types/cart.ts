@@ -31,6 +31,23 @@ export type CartAction =
   | { type: "CLEAR_CART" }
   | { type: "SET_LOADING"; payload: boolean };
 
+/**
+ * added: a new line. already: the same product (and size/colour) was in the
+ * cart, nothing changed. updated: it was there, its quantity was set.
+ */
+export type AddToCartOutcome = "added" | "already" | "updated";
+
+export interface AddToCartResult {
+  outcome: AddToCartOutcome;
+  /** The line's quantity afterwards. */
+  quantity: number;
+}
+
+export interface AddToCartOptions {
+  /** The customer picked this quantity (product page): an existing line takes it. */
+  setQuantity?: boolean;
+}
+
 export interface CartContextType {
   state: CartState;
   dispatch: Dispatch<CartAction>;
@@ -39,7 +56,8 @@ export interface CartContextType {
     quantity?: number,
     variantItemId?: number | null,
     offerId?: number | string | null,
-  ) => Promise<void>;
+    options?: AddToCartOptions,
+  ) => Promise<AddToCartResult>;
   removeFromCart: (cartId: number | string) => Promise<void>;
   updateQuantity: (cartId: number | string, qty: number) => Promise<void>;
   clearCart: () => void;

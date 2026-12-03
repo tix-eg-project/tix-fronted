@@ -70,8 +70,9 @@ function ProductsContent() {
       return;
     }
     try {
-      await addToCart(productId, 1);
-      toast.success(t("products.addedToCart"));
+      const { outcome } = await addToCart(productId, 1);
+      if (outcome === "already") toast.info(t("products.alreadyInCart"));
+      else toast.success(t("products.addedToCart"));
     } catch {
       toast.error(t("common.error"));
     }
