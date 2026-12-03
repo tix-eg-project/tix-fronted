@@ -25,6 +25,7 @@ import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useLoyaltySummary } from "@/utils/useLoyaltySummary";
 import { useReferral } from "@/utils/useReferral";
+import CheckoutMeasurementsCard from "@/components/CheckoutMeasurementsCard";
 import { formatCurrency, t as tApi } from "@/utils/helpers";
 import type { ShippingCity, PaymentMethod, CartSummary } from "@/utils/Types/common";
 import type { LoyaltyCheckoutPreview } from "@/utils/Types/loyalty";
@@ -504,6 +505,9 @@ export default function CheckoutPage() {
                 />
               </div>
             </div>
+
+            {/* Sizes — only when the cart has clothes; optional, never blocks the order */}
+            <CheckoutMeasurementsCard />
 
             {/* Payment */}
             <div className="card p-5">

@@ -5,6 +5,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { User, Mail, Phone, Save, Camera, AtSign, Loader2 } from 'lucide-react'
 import { toast } from 'react-toastify'
 import api from '@/lib/api'
+import MeasurementsReminder from '@/components/MeasurementsReminder'
 
 export default function ProfilePage() {
   const { state: authState, updateUser } = useAuth()
@@ -106,6 +107,8 @@ export default function ProfilePage() {
   }
 
   return (
+    <div className="space-y-4">
+    <MeasurementsReminder />
     <div className="card p-6">
       <h2 className="text-lg font-bold mb-5">{t('account.personalData') || 'البيانات الشخصية'}</h2>
 
@@ -248,6 +251,7 @@ export default function ProfilePage() {
           )}
         </button>
       </form>
+    </div>
     </div>
   )
 }
