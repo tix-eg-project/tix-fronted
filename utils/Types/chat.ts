@@ -91,4 +91,7 @@ export type ChatEvent =
   | { type: "message.sent"; conversation_id: number; message: ChatMessage }
   | { type: "conversation.read"; conversation_id: number; read_id: number }
   | { type: "friend.request"; request_id: number; user: ChatPerson }
-  | { type: "friend.accepted"; user: ChatPerson };
+  | { type: "friend.accepted"; user: ChatPerson }
+  // A request was declined or cancelled, or a friendship ended (unfriend or
+  // block). No details on purpose: the page just reloads its lists.
+  | { type: "friends.changed" };

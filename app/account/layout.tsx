@@ -6,6 +6,17 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useLoyaltySummary } from '@/utils/useLoyaltySummary'
 import { useReferral } from '@/utils/useReferral'
+import { useChat } from '@/context/ChatContext'
+
+/** Red counter beside a tab: pending friend requests, unread messages. */
+function Badge({ count }: { count?: number }) {
+  if (!count) return null
+  return (
+    <span className="ms-auto min-w-[1.25rem] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold leading-5 text-center">
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -13,14 +24,15 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const { t } = useLanguage()
   const { summary: loyaltySummary } = useLoyaltySummary()
   const { referral } = useReferral()
+  const { summary: chatSummary } = useChat()
 
-  const sidebarLinks = [
+  const sidebarLinks: { href: string; label: string; icon: typeof User; badge?: number }[] = [
     { href: '/account', label: t('account.myData'), icon: User },
     { href: '/account/orders', label: t('account.myOrders'), icon: Package },
     { href: '/account/addresses', label: t('account.myAddresses'), icon: MapPin },
     { href: '/account/measurements', label: t('measurements.navLabel'), icon: Ruler },
-    { href: '/account/friends', label: t('chat.friendsNav'), icon: Users },
-    { href: '/chat', label: t('chat.chatNav'), icon: MessageCircle },
+    { href: '/account/friends', label: t('chat.friendsNav'), icon: Users, badge: chatSummary.friend_requests },
+    { href: '/chat', label: t('chat.chatNav'), icon: MessageCircle, badge: chatSummary.unread_messages },
     { href: '/account/wishlist', label: t('account.wishlist'), icon: Heart },
     { href: '/account/returns', label: t('account.returns'), icon: RotateCcw },
     // Hidden only once we've confirmed the loyalty program is off — shown by
@@ -58,6 +70,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               >
                 <link.icon className="w-3.5 h-3.5" />
                 {link.label}
+                <Badge count={link.badge} />
               </Link>
             )
           })}
@@ -87,6 +100,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               >
                 <link.icon className="w-4 h-4" />
                 {link.label}
+                <Badge count={link.badge} />
               </Link>
             ))}
             <button

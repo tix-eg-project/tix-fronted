@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
 import { Loader2, MessageCircle, Search, UserMinus, UserPlus, Ban, Check, X } from "lucide-react";
@@ -16,9 +16,11 @@ function errorMessage(err: any, fallback: string): string {
   return first || data?.message || fallback;
 }
 
+const FRIENDS_POLL_MS = 20_000;
+
 export default function FriendsPage() {
   const { t } = useLanguage();
-  const { subscribe, refreshSummary } = useChat();
+  const { subscribe, refreshSummary, summary, realtimeConnected } = useChat();
   const [data, setData] = useState<FriendsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -30,12 +32,13 @@ export default function FriendsPage() {
 
   const [username, setUsername] = useState("");
 
-  const load = useCallback(async () => {
+  // Background reloads stay quiet on failure: the next one will try again.
+  const load = useCallback(async (silent = false) => {
     try {
       const res = await api.get("/friends");
       if (res.data?.status) setData(res.data.data);
     } catch {
-      toast.error(t("chat.loadError"));
+      if (!silent) toast.error(t("chat.loadError"));
     } finally {
       setLoading(false);
     }
@@ -49,10 +52,42 @@ export default function FriendsPage() {
   useEffect(
     () =>
       subscribe((e) => {
-        if (e.type === "friend.request" || e.type === "friend.accepted" || e.type === "reconnected") load();
+        if (
+          e.type === "friend.request" ||
+          e.type === "friend.accepted" ||
+          e.type === "friends.changed" ||
+          e.type === "reconnected"
+        )
+          load(true);
       }),
     [subscribe, load],
   );
+
+  // The header badge polls even with a live socket down: when its request
+  // count moves, a request arrived (or was withdrawn), so reload the lists.
+  const requestCount = summary.friend_requests;
+  const seenCount = useRef(requestCount);
+  useEffect(() => {
+    if (seenCount.current !== requestCount) {
+      seenCount.current = requestCount;
+      load(true);
+    }
+  }, [requestCount, load]);
+
+  // No live socket: an acceptance or an unfriend doesn't move that count, so
+  // the page also asks on its own while it is on screen, and on coming back.
+  useEffect(() => {
+    if (realtimeConnected) return;
+    const tick = () => {
+      if (document.visibilityState === "visible") load(true);
+    };
+    const timer = setInterval(tick, FRIENDS_POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [realtimeConnected, load]);
 
   const run = async (key: string, action: () => Promise<any>, after?: () => void) => {
     setBusy(key);

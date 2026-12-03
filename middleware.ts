@@ -70,5 +70,8 @@ export const config = {
     '/login',
     '/register',
     '/product/:path*',
+    // The middleware only runs on paths listed here: being in protectedPaths
+    // alone does nothing. /chat was missing, so guests got an empty chat page.
+    '/chat',
   ],
 }

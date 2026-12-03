@@ -36,7 +36,7 @@ interface ChatContextValue {
 }
 
 const EMPTY: ChatSummary = { unread_messages: 0, friend_requests: 0 };
-const SUMMARY_POLL_MS = 30_000;
+const SUMMARY_POLL_MS = 15_000;
 
 const ChatContext = createContext<ChatContextValue | null>(null);
 
@@ -50,6 +50,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const listeners = useRef(new Set<Listener>());
   const activeConversation = useRef<number | null>(null);
   const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const configInFlight = useRef(false);
 
   const emit = useCallback((event: Parameters<Listener>[0]) => {
     listeners.current.forEach((l) => {
@@ -108,8 +109,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }
 
     let pusher: import("pusher-js").default | null = null;
-    let everConnected = false;
+    // "Live" means the socket is up AND our private channel is subscribed. A
+    // socket whose channel auth failed delivers nothing, and calling it live
+    // would switch polling off with no events coming in.
+    let connected = false;
+    let subscribed = false;
+    let everSubscribed = false;
     let disposed = false;
+    const update = () => setRealtimeConnected(connected && subscribed);
 
     (async () => {
       const { default: Pusher } = await import("pusher-js");
@@ -134,17 +141,27 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       });
 
       pusher.connection.bind("state_change", ({ current }: { current: string }) => {
-        const connected = current === "connected";
-        setRealtimeConnected(connected);
-        if (connected && everConnected) {
+        connected = current === "connected";
+        // pusher-js subscribes again on its own after a reconnect.
+        if (!connected) subscribed = false;
+        update();
+      });
+
+      const channel = pusher.subscribe(`private-chat.user.${userId}`);
+      channel.bind("pusher:subscription_succeeded", () => {
+        subscribed = true;
+        update();
+        if (everSubscribed) {
           // Back after a drop: anything sent meanwhile was missed.
           emit({ type: "reconnected" });
           loadSummary();
         }
-        if (connected) everConnected = true;
+        everSubscribed = true;
       });
-
-      const channel = pusher.subscribe(`private-chat.user.${userId}`);
+      channel.bind("pusher:subscription_error", () => {
+        subscribed = false;
+        update();
+      });
       const forward = (type: ChatEvent["type"]) => (data: any) => {
         emit({ type, ...data } as ChatEvent);
         if (type === "message.sent") {
@@ -159,6 +176,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       channel.bind("conversation.read", forward("conversation.read"));
       channel.bind("friend.request", forward("friend.request"));
       channel.bind("friend.accepted", forward("friend.accepted"));
+      channel.bind("friends.changed", forward("friends.changed"));
     })();
 
     return () => {
@@ -168,12 +186,46 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, config?.realtime, emit, loadSummary, refreshSummary]);
 
-  // Badge polling when there is no live socket.
+  // Badge polling when there is no live socket, only while the tab is on
+  // screen (hidden tabs would just load the server).
   useEffect(() => {
     if (!userId || realtimeConnected) return;
-    const timer = setInterval(loadSummary, SUMMARY_POLL_MS);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadSummary();
+    }, SUMMARY_POLL_MS);
     return () => clearInterval(timer);
   }, [userId, realtimeConnected, loadSummary]);
+
+  // Back to the tab: catch up at once instead of waiting for the next tick.
+  // A tab opened while the server had no realtime (or whose config request
+  // failed) also asks again, so it goes live without a manual refresh.
+  const hasRealtime = !!config?.realtime;
+  useEffect(() => {
+    if (!userId) return;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      // focus and visibilitychange often fire together: the debounce makes it one request.
+      refreshSummary();
+      if (!hasRealtime && !configInFlight.current) {
+        configInFlight.current = true;
+        api
+          .get("/chat/config")
+          .then((res) => {
+            if (res.data?.status && res.data.data?.realtime) setConfig(res.data.data);
+          })
+          .catch(() => {})
+          .finally(() => {
+            configInFlight.current = false;
+          });
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [userId, refreshSummary, hasRealtime]);
 
   const subscribe = useCallback((listener: Listener) => {
     listeners.current.add(listener);
