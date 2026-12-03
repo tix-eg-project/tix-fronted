@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import api from "@/lib/api";
 import type { CategoryNavItem } from "@/utils/Types/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { t as tApi } from "@/utils/helpers";
 
@@ -140,6 +140,13 @@ export default function CategoryBar() {
             className="relative text-sm font-bold whitespace-nowrap text-error pb-1 transition-colors after:content-[''] after:absolute after:start-0 after:bottom-0 after:h-0.5 after:w-full after:bg-error"
           >
             {t("home.ourOffers")}
+          </Link>
+          <Link
+            href="/competition"
+            className="relative flex items-center gap-1 text-sm font-bold whitespace-nowrap text-black pb-1 transition-colors after:content-[''] after:absolute after:start-0 after:bottom-0 after:h-0.5 after:w-0 after:bg-black after:transition-all after:duration-300 after:ease-out hover:after:w-full"
+          >
+            <Trophy className="w-4 h-4 text-yellow-500" />
+            {t("loyalty.competitionLink")}
           </Link>
           {categories.map((category) => (
             <Link
