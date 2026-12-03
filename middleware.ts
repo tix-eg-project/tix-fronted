@@ -7,6 +7,7 @@ const protectedPaths = [
   '/checkout',
   '/cart',
   '/wishlist',
+  '/chat',
 ]
 
 export function middleware(request: NextRequest) {

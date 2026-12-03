@@ -19,6 +19,7 @@ import legal from "./legal";
 import loyalty from "./loyalty";
 import referral from "./referral";
 import measurements from "./measurements";
+import chat from "./chat";
 
 export type Lang = "ar" | "en";
 
@@ -44,6 +45,7 @@ const namespaces = {
   loyalty,
   referral,
   measurements,
+  chat,
 };
 
 export type Namespace = keyof typeof namespaces;

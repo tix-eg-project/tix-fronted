@@ -8,8 +8,9 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import {
   Search, ShoppingCart, User, Menu, X, Heart,
-  ChevronDown, LogOut, Package, UserCircle, Award
+  ChevronDown, LogOut, Package, UserCircle, Award, MessageCircle
 } from 'lucide-react'
+import { useChat } from '@/context/ChatContext'
 import api from '@/lib/api'
 import { generateSlug, t as tApi } from '@/utils/helpers'
 import { useLoyaltySummary } from '@/utils/useLoyaltySummary'
@@ -29,6 +30,8 @@ export default function Header() {
   const { items: wishlistItems } = useWishlist()
   const { state: authState, logout } = useAuth()
   const { summary: loyaltySummary } = useLoyaltySummary()
+  const { summary: chatSummary, config: chatConfig } = useChat()
+  const chatBadge = chatSummary.unread_messages + chatSummary.friend_requests
   const router = useRouter()
   const pathname = usePathname()
   const searchRef = useRef<HTMLDivElement>(null)
@@ -253,6 +256,19 @@ export default function Header() {
                     {loyaltySummary.available_balance ?? loyaltySummary.balance}
                   </span>
                 )}
+              </Link>
+            )}
+            {/* Customer chat: only once /chat/config answered (customers, not vendors). */}
+            {authState.isAuthenticated && chatConfig && (
+              <Link href="/chat" aria-label={t('chat.chatNav')} title={t('chat.chatNav')}>
+                <Button variant="ghost" size="icon" className="text-black hover:bg-gray-100 relative">
+                  <MessageCircle className="h-5 w-5" />
+                  {chatBadge > 0 && (
+                    <span className="absolute -top-1 -end-1 bg-red-600 text-white text-[10px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center">
+                      {chatBadge > 99 ? '99+' : chatBadge}
+                    </span>
+                  )}
+                </Button>
               </Link>
             )}
             <Link href="/wishlist">

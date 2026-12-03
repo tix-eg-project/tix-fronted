@@ -27,6 +27,7 @@ import { useLoyaltySummary } from "@/utils/useLoyaltySummary";
 import { formatCurrency, calculateDiscount, t as tApi, generateSlug } from "@/utils/helpers";
 import ProductCard from "@/components/ProductCard";
 import ProductVariantPicker from "@/components/ProductVariantPicker";
+import ShareWithFriendButton from "@/components/chat/ShareWithFriendButton";
 import type { VariantGroup, VariantItem, VariantItemFull } from "@/utils/Types/common";
 import { useRouter } from "next/navigation";
 
@@ -1027,6 +1028,9 @@ export default function ProductDetailClient({ productId }: { productId: string }
             <Heart className="w-4 h-4" fill={wishlisted ? "currentColor" : "none"} />
             {wishlisted ? t('product.inWishlist') : t('product.addToWishlist')}
           </button>
+
+          {/* Send to a friend (customer chat) */}
+          <ShareWithFriendButton productId={Number(product.id)} />
 
           {/* ── Feature Values ── */}
           {Array.isArray(product.feature_values) && product.feature_values.length > 0 && (

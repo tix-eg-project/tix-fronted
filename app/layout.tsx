@@ -7,6 +7,7 @@ import GoogleAuthProvider from "@/components/GoogleAuthProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
+import { ChatProvider } from "@/context/ChatContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -190,10 +191,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <AuthProvider>
             <CartProvider>
               <WishlistProvider>
-                <Header />
-                <main className="flex-1">{children}</main>
-                <Footer />
-                <AppToastContainer />
+                <ChatProvider>
+                  <Header />
+                  <main className="flex-1">{children}</main>
+                  <Footer />
+                  <AppToastContainer />
+                </ChatProvider>
               </WishlistProvider>
             </CartProvider>
           </AuthProvider>

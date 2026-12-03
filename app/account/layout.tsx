@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { User, Package, Heart, LogOut, RotateCcw, MapPin, Award, Gift, ListChecks, Trophy, Ruler } from 'lucide-react'
+import { User, Package, Heart, LogOut, RotateCcw, MapPin, Award, Gift, ListChecks, Trophy, Ruler, Users, MessageCircle } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useLoyaltySummary } from '@/utils/useLoyaltySummary'
@@ -19,6 +19,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     { href: '/account/orders', label: t('account.myOrders'), icon: Package },
     { href: '/account/addresses', label: t('account.myAddresses'), icon: MapPin },
     { href: '/account/measurements', label: t('measurements.navLabel'), icon: Ruler },
+    { href: '/account/friends', label: t('chat.friendsNav'), icon: Users },
+    { href: '/chat', label: t('chat.chatNav'), icon: MessageCircle },
     { href: '/account/wishlist', label: t('account.wishlist'), icon: Heart },
     { href: '/account/returns', label: t('account.returns'), icon: RotateCcw },
     // Hidden only once we've confirmed the loyalty program is off — shown by
