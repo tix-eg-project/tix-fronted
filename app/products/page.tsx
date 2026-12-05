@@ -132,15 +132,28 @@ function ProductsContent() {
       .catch(() => {});
   }, [selectedCategory, categories, lang]);
 
-  // Fetch brands â€” brands are standalone and not filterable by category
+  // Brands aren't tied to a category, so the backend narrows the list to the
+  // brands that have products in the category / subcategory being browsed.
   useEffect(() => {
-    api.get("/brands").then((res) => {
-      if (res.data.status) {
-        const raw = res.data.data;
-        setBrands(Array.isArray(raw) ? raw : raw?.data || []);
-      }
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (selectedCategory) params.set("category_id", selectedCategory);
+    if (selectedSubcategory) params.set("subcategory_id", selectedSubcategory);
+    const qs = params.toString();
+
+    api.get(qs ? `/brands?${qs}` : "/brands").then((res) => {
+      if (cancelled || !res.data.status) return;
+      const raw = res.data.data;
+      const list = Array.isArray(raw) ? raw : raw?.data || [];
+      setBrands(list);
+      // A brand picked under another category may have nothing here.
+      setSelectedBrand((current) =>
+        current && !list.some((b: any) => String(b.id) === current) ? "" : current
+      );
     }).catch(() => {});
-  }, [lang]);
+
+    return () => { cancelled = true; };
+  }, [lang, selectedCategory, selectedSubcategory]);
 
   // Debounce price
   useEffect(() => {
