@@ -12,6 +12,9 @@ interface Banner {
   image?: string;
 }
 
+// Shape used for image banners until the first one loads and reports its own.
+const FALLBACK_IMAGE_RATIO = 3.4;
+
 export default function HeroBanner() {
   const { t, lang } = useLanguage();
 
@@ -69,12 +72,26 @@ export default function HeroBanner() {
 
   const currentBannerHasImage = !!banners[currentSlide]?.image;
 
+  // Width ÷ height of each banner image, read once it loads. Uploaded banners
+  // come in different shapes (3.4:1, 4.8:1, …), so a fixed height crops them.
+  const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
+  const allBannersAreImages = banners.length > 0 && banners.every((b) => b.image);
+  const knownRatios = banners
+    .map((b) => imageRatios[String(b.id)])
+    .filter((r): r is number => !!r);
+  // The tallest shape, so every banner fits whole and the frame keeps one
+  // height across slides (no page jump every 5 seconds).
+  const frameRatio = knownRatios.length > 0 ? Math.min(...knownRatios) : FALLBACK_IMAGE_RATIO;
+
   return (
     <section
-      className="relative overflow-hidden mx-3 sm:mx-5 md:mx-8 mt-3 sm:mt-5 rounded-xl sm:rounded-2xl h-[180px] sm:h-[260px] md:h-[340px] lg:h-[400px]"
+      className={`relative overflow-hidden mx-3 sm:mx-5 md:mx-8 mt-3 sm:mt-5 rounded-xl sm:rounded-2xl ${
+        allBannersAreImages ? "" : "h-[180px] sm:h-[260px] md:h-[340px] lg:h-[400px]"
+      }`}
       style={{
+        ...(allBannersAreImages ? { aspectRatio: frameRatio } : {}),
         background: currentBannerHasImage
-          ? "#000"
+          ? "transparent"
           : "linear-gradient(125deg, #fb923c 0%, #f97316 35%, #ea580c 65%, #c2410c 100%)",
         transition: "background 0.7s ease",
       }}
@@ -99,14 +116,40 @@ export default function HeroBanner() {
           }}
         >
           {banner.image && (
-            <Image
-              src={banner.image}
-              alt={banner.title || "banner"}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 95vw, 90vw"
-              className="object-cover"
-              priority={index === 0}
-            />
+            <>
+              {/* A banner wider than the frame leaves a strip above and below
+                  it. Fill each strip with the image's own top / bottom edge,
+                  stretched, so the background seems to carry on. */}
+              {(["top", "bottom"] as const).map((edge) => (
+                <div
+                  key={edge}
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 h-1/2 ${edge === "top" ? "top-0" : "bottom-0"}`}
+                  style={{
+                    backgroundImage: `url(${JSON.stringify(banner.image)})`,
+                    backgroundSize: "100% 5000%",
+                    backgroundPosition: edge,
+                    backgroundRepeat: "no-repeat",
+                  }}
+                />
+              ))}
+              <Image
+                src={banner.image}
+                alt={banner.title || "banner"}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 95vw, 90vw"
+                className="object-contain"
+                priority={index === 0}
+                onLoad={(e) => {
+                  const { naturalWidth, naturalHeight } = e.currentTarget;
+                  if (!naturalWidth || !naturalHeight) return;
+                  const ratio = naturalWidth / naturalHeight;
+                  setImageRatios((prev) =>
+                    prev[String(banner.id)] === ratio ? prev : { ...prev, [String(banner.id)]: ratio },
+                  );
+                }}
+              />
+            </>
           )}
 
           {!banner.image && (
