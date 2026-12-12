@@ -10,6 +10,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { formatCurrency, calculateDiscount, t as tApi, generateSlug } from "@/utils/helpers";
 import { toast } from "react-toastify";
 import type { ProductCardProps } from "@/utils/Types/products";
+import { productHref } from "@/utils/recommendations";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -30,6 +31,7 @@ export default function ProductCard({
   discount,
   isFlashDeal = false,
   colors,
+  source,
 }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
@@ -107,7 +109,7 @@ export default function ProductCard({
   };
 
   return (
-    <Link href={`/product/${id}/${generateSlug(productName)}`} className="block h-full">
+    <Link href={productHref(id, generateSlug(productName), source)} className="block h-full">
       <Card className={`overflow-hidden transition-all cursor-pointer h-full border-0 shadow-none py-0 gap-0 bg-transparent ${
         isFlashDeal ? "bg-white" : ""
       }`}>

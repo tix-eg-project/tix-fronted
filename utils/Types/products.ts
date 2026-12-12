@@ -1,3 +1,5 @@
+import type { RecSource } from "@/utils/recommendations";
+
 /** One color option for a product — only colors with stock are included. */
 export interface ProductColor {
   name: string;
@@ -19,4 +21,6 @@ export interface ProductCardProps {
   isFlashDeal?: boolean;
   offerId?: number | string;
   colors?: ProductColor[];
+  /** Set on recommendation cards: the link carries it as ?ref= so the click is counted. */
+  source?: RecSource;
 }

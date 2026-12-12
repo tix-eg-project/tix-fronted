@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ShareCartModal from "@/components/sharedCart/ShareCartModal";
 import SharedCartsPanel from "@/components/sharedCart/SharedCartsPanel";
+import CartSuggestions from "@/components/CartSuggestions";
 import type { CartSummary } from "@/utils/Types/common";
 import type { LoyaltyCheckoutPreview } from "@/utils/Types/loyalty";
 
@@ -378,6 +379,15 @@ export default function CartPage() {
             </div>
           )}
         </AnimatePresence>
+
+        {/* Complete your cart and save — the AI model's picks */}
+        <CartSuggestions
+          cartKey={state.items
+            .map((i) => String(i.productId ?? ""))
+            .filter(Boolean)
+            .sort()
+            .join(",")}
+        />
       </main>
 
       <ShareCartModal

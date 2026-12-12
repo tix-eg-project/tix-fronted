@@ -1,6 +1,8 @@
 const cart = {
   ar: {
     title: "سلتك ({count} منتج)",
+    suggestionsTitle: "كمّل سلتك ووفر",
+    suggestionsSubtitle: "منتجات بتتشرى مع اللي في سلتك، وعليها خصم دلوقتي",
     emptyTitle: "سلتك فارغة",
     emptyDesc: "لم تقم بإضافة أي منتجات لسلتك بعد",
     exploreStore: "استكشف المتجر",
@@ -24,6 +26,8 @@ const cart = {
   },
   en: {
     title: "Your Cart ({count} items)",
+    suggestionsTitle: "Complete your cart and save",
+    suggestionsSubtitle: "Products bought with what is in your cart, on sale now",
     emptyTitle: "Your cart is empty",
     emptyDesc: "You haven't added any products to your cart yet",
     exploreStore: "Explore the store",

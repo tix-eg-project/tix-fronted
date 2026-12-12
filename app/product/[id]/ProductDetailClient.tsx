@@ -26,6 +26,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useLoyaltySummary } from "@/utils/useLoyaltySummary";
 import { formatCurrency, calculateDiscount, t as tApi, generateSlug } from "@/utils/helpers";
 import ProductCard from "@/components/ProductCard";
+import { currentRefSource, productHref, recList, trackProductView } from "@/utils/recommendations";
 import ProductVariantPicker from "@/components/ProductVariantPicker";
 import ShareWithFriendButton from "@/components/chat/ShareWithFriendButton";
 import type { VariantGroup, VariantItem, VariantItemFull } from "@/utils/Types/common";
@@ -133,6 +134,8 @@ export default function ProductDetailClient({ productId }: { productId: string }
   const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
   const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
   const [complementaryProducts, setComplementaryProducts] = useState<any[]>([]);
+  // «كمّل اللوك»: pieces that go with this one (fashion only, from the AI model)
+  const [outfitProducts, setOutfitProducts] = useState<any[]>([]);
   const [selectedBoughtTogether, setSelectedBoughtTogether] = useState<string[]>([]);
   const [isImageZooming, setIsImageZooming] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 50, y: 50 });
@@ -273,33 +276,43 @@ export default function ProductDetailClient({ productId }: { productId: string }
           colors: p.colors,
         }));
 
-    try {
-      // Fetch related (same subcategory) and complementary (different products) in parallel
-      const [relatedRes, compRes] = await Promise.allSettled([
-        api.get(`/product/filter?related_to=${productId}&per_page=8`),
-        categoryId
-          ? api.get(`/products?category_id=${categoryId}&limit=10`)
-          : api.get(`/product/discounted`),
-      ]);
+    // All three come from the AI model; the backend fills any gap with the
+    // old same-category rules, so a section is never empty because of it.
+    const [relatedRes, compRes, outfitRes] = await Promise.allSettled([
+      api.get(`/products/${productId}/related`, { params: { limit: 8 } }),
+      api.get(`/products/${productId}/bundle`, { params: { limit: 5 } }),
+      api.get(`/products/${productId}/outfit`),
+    ]);
 
-      // Related products (same subcategory, excluding current product)
-      if (relatedRes.status === "fulfilled" && relatedRes.value.data.status) {
-        const data = Array.isArray(relatedRes.value.data.data)
-          ? relatedRes.value.data.data
-          : relatedRes.value.data.data?.data || [];
-        setRelatedProducts(mapProducts(data).slice(0, 8));
+    // Similar products
+    let related: any[] | null = relatedRes.status === "fulfilled" ? recList(relatedRes.value) : null;
+    if (related === null) {
+      // The link itself failed: the old way, so the section still shows.
+      try {
+        related = recList(await api.get(`/product/filter?related_to=${productId}&per_page=8`));
+      } catch {
+        related = [];
       }
-
-      // Complementary products (same category but different from related, or discounted)
-      if (compRes.status === "fulfilled" && compRes.value.data.status) {
-        const data = Array.isArray(compRes.value.data.data)
-          ? compRes.value.data.data
-          : compRes.value.data.data?.data || [];
-        setComplementaryProducts(mapProducts(data).slice(0, 5));
-      }
-    } catch {
-      /* silent */
     }
+    setRelatedProducts(mapProducts(related).slice(0, 8));
+
+    // Bought together / buy together and save (discounted pieces)
+    let comp: any[] | null = compRes.status === "fulfilled" ? recList(compRes.value) : null;
+    if (comp === null) {
+      try {
+        comp = recList(
+          await (categoryId
+            ? api.get(`/products?category_id=${categoryId}&limit=10`)
+            : api.get(`/product/discounted`)),
+        );
+      } catch {
+        comp = [];
+      }
+    }
+    setComplementaryProducts(mapProducts(comp).slice(0, 5));
+
+    // Complete the look: one whole outfit, or nothing
+    setOutfitProducts(outfitRes.status === "fulfilled" ? mapProducts(recList(outfitRes.value)) : []);
   };
 
   /**
@@ -336,6 +349,12 @@ export default function ProductDetailClient({ productId }: { productId: string }
     window.scrollTo(0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, lang]);
+
+  // One view per product opened, with where the click came from (?ref=),
+  // so the AI model learns what people look at.
+  useEffect(() => {
+    trackProductView(productId, currentRefSource());
+  }, [productId]);
 
   // Again once the session is known: whether this visitor may review depends on it.
   useEffect(() => {
@@ -1332,6 +1351,54 @@ export default function ProductDetailClient({ productId }: { productId: string }
             </div>
           </div>
 
+      {/* ═══ Complete the look (fashion, from the AI model) ═══ */}
+      {outfitProducts.length > 0 && (
+        <section className="mt-8 p-6 border border-gray-200 rounded-2xl bg-white shadow-sm">
+          <h3 className="text-base font-bold text-gray-900">{t('product.completeTheLook')}</h3>
+          <p className="text-xs text-gray-500 mt-1 mb-6">{t('product.completeTheLookHint')}</p>
+
+          <div className="flex items-start gap-3 overflow-x-auto pb-2 scrollbar-hide">
+            {/* This product */}
+            <div className="flex-shrink-0 w-32 flex flex-col items-center gap-2">
+              <div className="relative w-32 h-32 bg-white rounded-xl overflow-hidden ring-2 ring-black">
+                <Image src={images[0]} alt={tApi(product.name, lang)} fill className="object-contain p-2" sizes="128px" />
+              </div>
+              <div className="text-center w-full">
+                <p className="text-[11px] font-bold text-gray-900 leading-tight line-clamp-2 mb-1 h-7">{tApi(product.name, lang)}</p>
+                <p className={`text-xs font-black ${discountPct > 0 ? "text-red-600" : "text-gray-900"}`}>{formatCurrency(currentPrice)}</p>
+              </div>
+            </div>
+
+            {outfitProducts.map((prod) => (
+              <div key={prod.id} className="flex items-start gap-3">
+                <div className="flex-shrink-0 h-32 flex items-center text-gray-300">
+                  <PlusIcon className="w-5 h-5" />
+                </div>
+                <Link
+                  href={productHref(prod.id, generateSlug(tApi(prod.name, lang)), "outfit")}
+                  className="flex-shrink-0 w-32 flex flex-col items-center gap-2 group"
+                >
+                  <div className="relative w-32 h-32 bg-white rounded-xl overflow-hidden border border-gray-100 group-hover:border-gray-300 transition-colors">
+                    <Image src={prod.image || "/pl1.jpg"} alt={tApi(prod.name, lang)} fill className="object-contain p-2" sizes="128px" />
+                  </div>
+                  <div className="text-center w-full">
+                    <p className="text-[11px] font-bold text-gray-900 leading-tight line-clamp-2 mb-1 h-7 group-hover:underline">{tApi(prod.name, lang)}</p>
+                    <p className={`text-xs font-black ${(prod.discount ?? 0) > 0 ? "text-red-600" : "text-gray-900"}`}>{formatCurrency(prod.price)}</p>
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between gap-4 text-sm">
+            <span className="text-gray-600">{t('product.completeTheLookTotal')}</span>
+            <span className="font-black text-gray-900">
+              {formatCurrency(currentPrice + outfitProducts.reduce((sum, p) => sum + (Number(p.price) || 0), 0))}
+            </span>
+          </div>
+        </section>
+      )}
+
       {/* Frequently Bought Together Section - Larger Cards */}
       {complementaryProducts.length > 0 && (
         <div className="mt-8 p-6 border border-gray-200 rounded-2xl bg-white shadow-sm">
@@ -1403,7 +1470,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
             {complementaryProducts.map((prod) => (
               <Link
                 key={prod.id}
-                href={`/product/${prod.id}/${generateSlug(tApi(prod.name, lang))}`}
+                href={productHref(prod.id, generateSlug(tApi(prod.name, lang)), "bundle")}
                 className="shrink-0 w-44 md:w-auto bg-transparent rounded-xl p-3 transition-shadow"
               >
                 <div className="relative aspect-square rounded-lg overflow-hidden bg-white mb-2 p-2">
@@ -1472,6 +1539,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 discount={prod.discount}
                 rating={prod.rating}
                 reviewsCount={prod.reviewsCount}
+                source="similar"
               />
             ))}
           </div>

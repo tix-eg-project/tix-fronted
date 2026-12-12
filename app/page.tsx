@@ -7,6 +7,7 @@ import OffersSection from "@/components/OffersSection";
 import LatestProducts from "@/components/LatestProducts";
 import ProductCard from "@/components/ProductCard";
 import ShopByCategory from "@/components/ShopByCategory";
+import ForYouSection from "@/components/ForYouSection";
 
 // Below-the-fold section — split into its own chunk instead of the
 // homepage's main bundle, since it's rendered last and not needed
@@ -105,6 +106,9 @@ export default async function HomePage() {
 
       {/* 3.5) Shop by Category — circular icons */}
       <ShopByCategory categories={categories} />
+
+      {/* 3.75) Picked for you — the AI model's picks */}
+      <ForYouSection />
 
       {/* 4) Latest Products */}
       <LatestProducts />
