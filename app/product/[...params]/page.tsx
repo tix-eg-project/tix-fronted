@@ -19,7 +19,7 @@ function stripHtml(value: unknown, lang: 'ar' | 'en' = 'ar'): string {
   return str.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-// cache(): generateMetadata and the page share one request.
+// cache(): generateMetadata and the page share one fetch instead of two.
 const getProduct = cache(async (id: string, lang: string) => {
   try {
     const res = await fetch(`${API_URL}/api/products/${id}`, {
@@ -57,26 +57,25 @@ function productJsonLd(product: any, id: string, lang: 'ar' | 'en') {
     url,
     ...(images.length > 0 ? { image: Array.from(new Set(images)) } : {}),
     ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
-    // Points-only products have no money price, so no offer.
-    ...(product.points_price == null && price && {
+    ...(product.points_price == null && price ? {
       offers: {
         '@type': 'Offer',
         url,
         price,
         priceCurrency: 'EGP',
         availability: `https://schema.org/${inStock ? 'InStock' : 'OutOfStock'}`,
-        ...(product.vendor?.store_name && {
+        ...(product.vendor?.store_name ? {
           seller: { '@type': 'Organization', name: t(product.vendor.store_name, lang) },
-        }),
+        } : {}),
       },
-    }),
-    ...(ratingCount > 0 && product.reviews?.average_rating && {
+    } : {}),
+    ...(ratingCount > 0 && product.reviews?.average_rating ? {
       aggregateRating: {
         '@type': 'AggregateRating',
         ratingValue: product.reviews.average_rating,
         reviewCount: ratingCount,
       },
-    }),
+    } : {}),
   }
 }
 
@@ -159,7 +158,6 @@ export default async function ProductPage({ params }: Props) {
 
   const cookieStore = await cookies()
   const lang = cookieStore.get('lang')?.value === 'en' ? 'en' : 'ar'
-  // null (API error) is fine: the client component then fetches by itself.
   const product = await getProduct(parsed.id, lang)
 
   return (
@@ -172,7 +170,7 @@ export default async function ProductPage({ params }: Props) {
           }}
         />
       )}
-      <ProductDetailClient key={parsed.id} productId={parsed.id} initialProduct={product} />
+      <ProductDetailClient productId={parsed.id} />
     </>
   )
 }
