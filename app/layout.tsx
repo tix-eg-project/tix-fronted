@@ -60,7 +60,11 @@ export const metadata: Metadata = {
     description: "أفضل منصة لبيع الملابس ومستحضرات التجميل والإلكترونيات في مصر",
   },
   icons: {
-    icon: "/logo.svg",
+    icon: [
+      { url: "/logo.png", type: "image/png", sizes: "512x512" },
+      { url: "/logo.svg", type: "image/svg+xml" },
+    ],
+    apple: "/logo.png",
   },
 };
 
@@ -80,8 +84,8 @@ const structuredData = {
       name: "تيكس",
       alternateName: ["tix", "Tix", "TIX", "تكس", "منصة تيكس", "موقع تيكس", "شركة تيكس", "شركه تيكس", "تيكس مصر", "موقع تيكس مصر", "تيكس الشرقية", "تيكس الزقازيق", "tix egypt"],
       url: "https://tix-eg.com",
-      logo: "https://tix-eg.com/logo.svg",
-      image: "https://tix-eg.com/logo.svg",
+      logo: "https://tix-eg.com/logo.png",
+      image: "https://tix-eg.com/logo.png",
       description:
         "تيكس (tix) أفضل منصة تسوق إلكتروني في مصر لبيع الملابس والهدوم ومستحضرات التجميل والكوزمتكس والإلكترونيات والأجهزة المنزلية، بأسعار منافسة، توصيل سريع خلال 1-3 أيام، ودفع عند الاستلام، مع إمكانية الاستبدال والإرجاع خلال 14 يوم.",
       slogan: "أفضل منصة تسوق أونلاين في مصر",
