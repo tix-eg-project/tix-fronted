@@ -11,31 +11,44 @@ function generateSlug(name) {
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://admin.tix-eg.com'
+const PER_PAGE = 500 // page size per request; the loop below walks every page
 
-async function generateSlugMap() {
-  console.log('Fetching product list...')
+// extract name string from either plain string or {ar, en} object
+function extractName(name) {
+  if (!name) return ''
+  if (typeof name === 'string') return name
+  return name.ar || name.en || ''
+}
 
-  const listRes = await fetch(`${API_URL}/api/products?per_page=500`, {
+async function fetchPage(page) {
+  const res = await fetch(`${API_URL}/api/products?per_page=${PER_PAGE}&page=${page}`, {
     headers: { Accept: 'application/json' },
   })
-  if (!listRes.ok) throw new Error(`List fetch failed: ${listRes.status}`)
+  if (!res.ok) throw new Error(`List fetch failed (page ${page}): ${res.status}`)
+  return res.json()
+}
 
-  const listData = await listRes.json()
-  const products = listData.data || []
-  console.log(`Found ${products.length} products`)
+async function generateSlugMap() {
+  console.log('Fetching product list (all pages)...')
 
-  const slugMap = {}
+  // First page tells us how many pages there are in total.
+  const first = await fetchPage(1)
+  const lastPage = first.pagination?.last_page || 1
+  const total = first.pagination?.total
 
-  // extract name string from either plain string or {ar, en} object
-  function extractName(name) {
-    if (!name) return ''
-    if (typeof name === 'string') return name
-    return name.ar || name.en || ''
+  let products = Array.isArray(first.data) ? [...first.data] : []
+
+  // Walk the remaining pages so the sitemap covers every product, not just 500.
+  for (let page = 2; page <= lastPage; page++) {
+    const data = await fetchPage(page)
+    if (Array.isArray(data.data)) products = products.concat(data.data)
   }
 
+  console.log(`Found ${products.length} products${total ? ` (API total: ${total}, pages: ${lastPage})` : ''}`)
+
+  const slugMap = {}
   for (const product of products) {
-    const nameStr = extractName(product.name)
-    const slug = generateSlug(nameStr)
+    const slug = generateSlug(extractName(product.name))
     if (slug) slugMap[String(product.id)] = slug
   }
 
