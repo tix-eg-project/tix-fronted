@@ -33,12 +33,9 @@ export default function CartPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [sharedReload, setSharedReload] = useState(0);
 
-  // Redirect if not logged in
-  useEffect(() => {
-    if (!authState.isLoading && !authState.isAuthenticated) {
-      window.location.href = "/login?redirect=/cart";
-    }
-  }, [authState.isLoading, authState.isAuthenticated]);
+  // A guest sees their cart too; only the checkout needs an account.
+  const isGuest = !authState.isLoading && !authState.isAuthenticated;
+  const checkoutHref = isGuest ? `/login?redirect=${encodeURIComponent("/checkout")}` : "/checkout";
 
   // Fetch summary
   const fetchSummary = async () => {
@@ -147,7 +144,7 @@ export default function CartPage() {
     }
   };
 
-  if (authState.isLoading || state.isLoading) {
+  if (authState.isLoading || (state.isLoading && state.items.length === 0)) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-12">
         <div className="flex justify-center">
@@ -165,7 +162,7 @@ export default function CartPage() {
           {t("cart.title", { count: state.items.length })}
         </h1>
 
-        <SharedCartsPanel reloadKey={sharedReload} onOwnCartChanged={onOwnCartChanged} />
+        {!isGuest && <SharedCartsPanel reloadKey={sharedReload} onOwnCartChanged={onOwnCartChanged} />}
 
         <AnimatePresence mode="wait">
           {state.items.length === 0 ? (
@@ -199,7 +196,7 @@ export default function CartPage() {
                   >
                     <Link href={`/product/${item.productId}/${generateSlug(tApi(item.name, lang))}`} className="flex-shrink-0">
                       <Image
-                        src={item.image || "/pl1.jpg"}
+                        src={item.image || "/product-placeholder.jpg"}
                         alt={tApi(item.name, lang)}
                         width={100}
                         height={100}
@@ -277,6 +274,15 @@ export default function CartPage() {
                     </div>
                   </motion.div>
                 ))}
+
+                {/* Right under the lines: what they viewed, then the model's picks */}
+                <CartSuggestions
+                  cartKey={state.items
+                    .map((i) => String(i.productId ?? ""))
+                    .filter(Boolean)
+                    .sort()
+                    .join(",")}
+                />
               </div>
 
               {/* Order Summary Sidebar */}
@@ -302,6 +308,15 @@ export default function CartPage() {
                             : formatCurrency(summary.shipping_zone.price)}
                         </span>
                       </div>
+
+                      {(summary.shipping_discount ?? 0) > 0 && (
+                        <div className="flex justify-between text-sm text-green-600">
+                          <span>
+                            {summary.free_shipping_reason === "prime" ? t("extras.freeShippingPrime") : t("extras.freeShippingGranted")}
+                          </span>
+                          <span className="font-bold">-{formatCurrency(summary.shipping_discount ?? 0)}</span>
+                        </div>
+                      )}
 
                       {summary.discount > 0 && (
                         <div className="flex justify-between text-sm text-green-600">
@@ -357,14 +372,30 @@ export default function CartPage() {
                     </div>
                   )}
 
-                  <Link href="/checkout" className="block pt-2">
+                  {isGuest && (
+                    <div className="space-y-3 pt-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">{t("cart.subtotal")}</span>
+                        <span className="font-bold text-gray-900">{formatCurrency(state.total)}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">{t("cart.shipping")}</span>
+                        <span className="text-gray-500">{t("cart.shippingNotCalculated")}</span>
+                      </div>
+                      <p className="text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg p-3">
+                        {t("extras.guestCartLoginToCheckout")}
+                      </p>
+                    </div>
+                  )}
+
+                  <Link href={checkoutHref} className="block pt-2">
                     <Button className="w-full h-11 bg-black hover:bg-gray-800 text-white font-bold rounded-lg transition-all flex items-center justify-center gap-2">
                       {t("cart.proceedToCheckout")}
                       <ArrowLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
                     </Button>
                   </Link>
 
-                  {hasCashItems && (
+                  {hasCashItems && !isGuest && (
                     <button
                       type="button"
                       onClick={() => setShareOpen(true)}
@@ -380,14 +411,8 @@ export default function CartPage() {
           )}
         </AnimatePresence>
 
-        {/* Complete your cart and save — the AI model's picks */}
-        <CartSuggestions
-          cartKey={state.items
-            .map((i) => String(i.productId ?? ""))
-            .filter(Boolean)
-            .sort()
-            .join(",")}
-        />
+        {/* Empty cart: what they looked at before, to start again */}
+        {state.items.length === 0 && <CartSuggestions cartKey="" />}
       </main>
 
       <ShareCartModal

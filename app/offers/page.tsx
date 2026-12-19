@@ -24,7 +24,7 @@ export default function OffersPage() {
                 name: p.name,
                 price: p.price_after || p.price,
                 originalPrice: p.price_before,
-                image: p.images?.[0] || p.image || "/pl1.jpg",
+                image: p.images?.[0] || p.image || "/product-placeholder.jpg",
                 images: p.images,
                 discount: p.discount || 0,
                 rating: p.reviews?.average_rating || 0,

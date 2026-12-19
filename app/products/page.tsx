@@ -17,13 +17,14 @@ import {
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { t as tApi, formatCurrency, generateSlug } from "@/utils/helpers";
+import { t as tApi, formatCurrency, generateSlug, displayDiscount } from "@/utils/helpers";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { toast } from "react-toastify";
 import ProductCard from "@/components/ProductCard";
 import type { ProductCardProps } from "@/utils/Types/products";
+import { usePageTitle } from "@/utils/usePageTitle";
 
 const Checkbox = ({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: () => void }) => (
   <div
@@ -65,10 +66,6 @@ function ProductsContent() {
   const handleAddToCart = async (e: React.MouseEvent, productId: string) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!authState.isAuthenticated) {
-      toast.info(t("products.loginFirstToAddToCart"));
-      return;
-    }
     try {
       const { outcome } = await addToCart(productId, 1);
       if (outcome === "already") toast.info(t("products.alreadyInCart"));
@@ -96,6 +93,9 @@ function ProductsContent() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<{ current_page: number; last_page: number; total: number } | null>(null);
+  // A misspelt search the API corrected: "did you mean ...".
+  const [didYouMean, setDidYouMean] = useState<string | null>(null);
+  usePageTitle(searchParam ? t("products.searchResultsFor", { query: searchParam }) : null);
 
   // Sync from URL
   useEffect(() => {
@@ -191,7 +191,7 @@ function ProductsContent() {
           name: p.name,
           price: p.price_after || p.price,
           originalPrice: p.price_before,
-          image: p.images?.[0] || p.image || "/pl1.jpg",
+          image: p.images?.[0] || p.image || "/product-placeholder.jpg",
           images: p.images,
           discount: p.discount || 0,
           rating: p.avg_rating || p.reviews?.average_rating || 0,
@@ -213,6 +213,7 @@ function ProductsContent() {
 
         setProducts(uniqueProducts);
         setPagination(res.data.pagination ?? null);
+        setDidYouMean(res.data.did_you_mean || null);
       }
     } catch {}
     finally { setLoading(false); }
@@ -260,6 +261,15 @@ function ProductsContent() {
             <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-5">
               {searchParam ? t("products.searchResultsFor", { query: searchParam }) : t("products.shopAllProducts")}
             </h1>
+            {searchParam && didYouMean && (
+              <p className="-mt-3 mb-4 text-sm text-gray-600">
+                {t("extras.didYouMean")}:{" "}
+                <Link href={`/products?q=${encodeURIComponent(didYouMean)}`} className="font-bold text-black underline">
+                  {didYouMean}
+                </Link>
+                ؟
+              </p>
+            )}
 
             {/* Subcategory tabs */}
             {subcategories.length > 0 && (
@@ -490,9 +500,9 @@ function ProductsContent() {
                       >
                         <div className="relative overflow-hidden bg-white flex-shrink-0 flex items-center justify-center w-48 h-48 sm:w-60 sm:h-60 p-3">
                           <Image src={product.image} alt={tApi(product.name, lang)} fill className="object-contain transition-transform duration-500" />
-                          {(product.discount ?? 0) > 0 && (
+                          {displayDiscount(product.originalPrice, product.price, product.discount) > 0 && (
                             <div className="absolute top-3 start-3 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-lg z-10">
-                              -{product.discount}%
+                              -{displayDiscount(product.originalPrice, product.price, product.discount)}%
                             </div>
                           )}
                         </div>

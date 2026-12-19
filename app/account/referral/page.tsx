@@ -153,7 +153,7 @@ export default function ReferralPage() {
                   <Copy className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <p className="text-xs text-text-faint mt-1">{t("referral.codeDesc")}</p>
+              <p className="text-xs text-text-faint mt-1">{t("referral.codeDesc", { discount: referral.shipping_discount?.label ?? "50%" })}</p>
               <p className="text-xs text-text-faint">
                 {t("referral.pointsPerInvite", { points: referral.points_per_invite })}
               </p>

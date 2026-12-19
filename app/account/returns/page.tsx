@@ -151,7 +151,7 @@ export default function ReturnsPage() {
               {ret.item ? (
                 <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0 border border-gray-200">
                   <Image
-                    src={ret.item.product_image || "/pl1.jpg"}
+                    src={ret.item.product_image || "/product-placeholder.jpg"}
                     alt={ret.item.product_name || "Product"}
                     fill
                     className="object-cover"

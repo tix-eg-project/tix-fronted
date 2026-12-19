@@ -1,7 +1,8 @@
 "use client";
 import { createContext, useContext, useReducer, useEffect, useRef, ReactNode, useCallback } from "react";
 import api from "@/lib/api";
-import { getCookie } from "cookies-next";
+import { useAuth } from "@/context/AuthContext";
+import { guestKey, hasToken, parseGuestKey, readGuest, writeGuest, mergeGuestCart } from "@/utils/guestCart";
 import type { AddToCartOptions, AddToCartResult, CartAction, CartContextType, CartItem, CartState } from "@/utils/Types/cart";
 
 function toCartItem(item: any): CartItem {
@@ -73,6 +74,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
 const CartContext = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { state: authState } = useAuth();
   const [state, dispatch] = useReducer(cartReducer, {
     items: [],
     total: 0,
@@ -85,9 +87,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const itemsRef = useRef<CartItem[]>([]);
   const loadedRef = useRef(false);
 
+  const loadGuestItems = useCallback(async (): Promise<CartItem[]> => {
+    const lines = readGuest();
+    let items: CartItem[] = [];
+    if (lines.length) {
+      const response = await api.post("/cart/guest", { items: lines });
+      const rows = response.data?.data?.items;
+      items = Array.isArray(rows) ? rows.map(toCartItem) : [];
+      // Lines the shop can no longer sell (sold out, removed) leave the cart.
+      const keep = new Set(items.map((i) => String(i.id)));
+      const kept = lines.filter((l) => keep.has(guestKey(l.product_id, l.product_variant_item_id)));
+      if (kept.length !== lines.length) writeGuest(kept);
+    }
+    itemsRef.current = items;
+    loadedRef.current = true;
+    dispatch({ type: "SET_ITEMS", payload: items });
+    return items;
+  }, []);
+
   const loadItems = useCallback(async (): Promise<CartItem[] | null> => {
-    const token = (typeof window !== "undefined" ? localStorage.getItem("token") : null) || getCookie("auth_token");
-    if (!token) return null;
+    if (!hasToken()) return loadGuestItems();
 
     const response = await api.get("/cart");
     if (response.data.status && Array.isArray(response.data.data)) {
@@ -98,12 +117,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return items;
     }
     return null;
-  }, []);
+  }, [loadGuestItems]);
 
   const refreshCart = useCallback(async () => {
-    const token = (typeof window !== "undefined" ? localStorage.getItem("token") : null) || getCookie("auth_token");
-    if (!token) return;
-
     dispatch({ type: "SET_LOADING", payload: true });
     try {
       const items = await loadItems();
@@ -113,10 +129,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [loadItems]);
 
-  // Fetch cart on mount (if logged in)
+  // On load, and whenever the visitor signs in or out. Signing in first moves
+  // the browser's guest lines into the account's cart.
   useEffect(() => {
-    refreshCart();
-  }, [refreshCart]);
+    if (authState.isLoading) return;
+    let cancelled = false;
+    (async () => {
+      if (authState.isAuthenticated) {
+        // Usually done already by signIn; this catches a sign-in from another tab.
+        await mergeGuestCart();
+      } else {
+        loadedRef.current = false;
+      }
+      if (!cancelled) await refreshCart();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authState.isLoading, authState.isAuthenticated, refreshCart]);
 
   /**
    * The backend's /cart/add REPLACES a line that is already there with the
@@ -135,6 +165,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
       offerId?: number | string | null,
       options?: AddToCartOptions,
     ): Promise<AddToCartResult> => {
+      if (!hasToken()) {
+        const pid = Number(productId);
+        const vid = variantItemId ? Number(variantItemId) : null;
+        const wanted = Math.min(MAX_QTY, Math.max(1, Math.floor(quantity) || 1));
+        const lines = readGuest();
+        const at = lines.findIndex((l) => l.product_id === pid && l.product_variant_item_id === vid);
+        let result: AddToCartResult;
+        if (at >= 0) {
+          if (!options?.setQuantity || lines[at].quantity === wanted) {
+            return { outcome: "already", quantity: lines[at].quantity };
+          }
+          lines[at] = { ...lines[at], quantity: wanted };
+          result = { outcome: "updated", quantity: wanted };
+        } else {
+          lines.push({ product_id: pid, quantity: wanted, product_variant_item_id: vid, offer_id: offerId ? Number(offerId) : null });
+          result = { outcome: "added", quantity: wanted };
+        }
+        // Ask the API first: a sold-out piece is refused like it is for a member.
+        const check = await api.post("/cart/guest", { items: [lines[at >= 0 ? at : lines.length - 1]] });
+        const ok = Array.isArray(check.data?.data?.items) && check.data.data.items.length > 0;
+        if (!ok) {
+          const message = check.data?.data?.skipped?.[0]?.message || check.data?.message || "add to cart failed";
+          throw Object.assign(new Error(message), { response: { data: { message } } });
+        }
+        writeGuest(lines);
+        await loadGuestItems();
+        return result;
+      }
+
       if (!offerId) {
         let items: CartItem[] | null = loadedRef.current ? itemsRef.current : null;
         if (!items) {
@@ -178,12 +237,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return { outcome: "added", quantity };
     },
-    [refreshCart, loadItems],
+    [refreshCart, loadItems, loadGuestItems],
   );
 
   const removeFromCart = useCallback(
     async (cartId: number | string) => {
       dispatch({ type: "REMOVE_ITEM", payload: cartId });
+      const guest = parseGuestKey(cartId);
+      if (guest) {
+        writeGuest(readGuest().filter((l) => !(l.product_id === guest.productId && l.product_variant_item_id === guest.variantItemId)));
+        return;
+      }
       try {
         await api.delete(`/cart/${cartId}`);
         await refreshCart();
@@ -199,6 +263,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (qty < 1) return;
       const clampedQty = Math.min(MAX_QTY, qty);
       dispatch({ type: "UPDATE_QTY", payload: { id: cartId, qty: clampedQty } });
+      const guest = parseGuestKey(cartId);
+      if (guest) {
+        writeGuest(
+          readGuest().map((l) =>
+            l.product_id === guest.productId && l.product_variant_item_id === guest.variantItemId ? { ...l, quantity: clampedQty } : l,
+          ),
+        );
+        return;
+      }
       try {
         await api.put(`/cart/${cartId}`, { quantity: clampedQty });
       } catch {

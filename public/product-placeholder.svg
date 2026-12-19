@@ -1,0 +1,13 @@
+<svg width="800" height="800" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Tix</title>
+  <rect width="800" height="800" fill="#F3F4F6"/>
+  <g transform="translate(250 250) scale(0.375)">
+    <circle cx="400" cy="400" r="400" fill="#000"/>
+    <g stroke="#fff" stroke-width="60">
+      <path d="M150 300H330M240 300V545"/>
+      <path d="M420 395V545"/>
+      <path d="M498 395L652 545M652 395L498 545"/>
+    </g>
+    <circle cx="420" cy="306" r="36" fill="#fff"/>
+  </g>
+</svg>

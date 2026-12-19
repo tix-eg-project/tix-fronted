@@ -101,13 +101,13 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { params: parts } = await params
   const parsed = parseParams(parts)
-  if (!parsed) return { title: 'منتج - TIX' }
+  if (!parsed) return { title: 'منتج - Tix' }
 
   const cookieStore = await cookies()
   const lang = cookieStore.get('lang')?.value === 'en' ? 'en' : 'ar'
 
   const product = await getProduct(parsed.id, lang)
-  if (!product) return { title: 'منتج - TIX' }
+  if (!product) return { title: 'منتج - Tix' }
 
   const name = t(product.meta_title, lang) || t(product.name, lang)
   const description = (
@@ -127,19 +127,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : undefined
 
   return {
-    title: `${name} | TIX`,
+    title: `${name} | Tix`,
     description,
     keywords,
     alternates: { canonical: url },
     openGraph: {
       type: 'website', url,
-      title: `${name} | TIX`,
+      title: `${name} | Tix`,
       description,
       images: product.images?.[0] ? [{ url: product.images[0], alt: name }] : [],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${name} | TIX`,
+      title: `${name} | Tix`,
       description,
       images: product.images?.[0] ? [product.images[0]] : [],
     },

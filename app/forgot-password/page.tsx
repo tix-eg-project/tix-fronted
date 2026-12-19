@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Mail, KeyRound, ArrowRight, CheckCircle, ShieldCheck } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "@/lib/api";
@@ -111,7 +112,7 @@ export default function ForgotPasswordPage() {
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary mb-2">TIX</h1>
+          <Image src="/logo.svg" alt="Tix" width={56} height={56} className="mx-auto mb-3" priority />
           <p className="text-text-muted">{t("auth.resetPasswordTitle")}</p>
         </div>
 

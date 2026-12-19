@@ -8,7 +8,7 @@ const referral = {
     inactiveDesc: "ترقب تفعيل نظام الدعوات قريبًا.",
 
     codeCardTitle: "كودك",
-    codeDesc: "ابعت الكود لصاحبك، وهو يستخدمه في أول طلب ليه عشان ياخد الشحن ببلاش.",
+    codeDesc: "ابعت الكود لصاحبك، وهو يستخدمه في أول طلب ليه عشان ياخد خصم {discount} على الشحن.",
     pointsPerInvite: "هتاخد {points} نقطة بعد ما طلب صاحبك يتسلّم",
     copyCode: "نسخ الكود",
     codeCopied: "تم نسخ الكود",
@@ -39,7 +39,7 @@ const referral = {
     checkoutCodeLabel: "كود الدعوة (اختياري)",
     checkoutCodePlaceholder: "اكتب كود صاحبك",
     checkingCode: "بيتم التأكد من الكود...",
-    shippingSavedLabel: "شحن ببلاش",
+    shippingSavedLabel: "خصم الشحن",
   },
   en: {
     navLabel: "Invite a Friend",
@@ -50,7 +50,7 @@ const referral = {
     inactiveDesc: "Stay tuned — referrals will be enabled soon.",
 
     codeCardTitle: "Your Code",
-    codeDesc: "Share your code — your friend uses it on their first order to get free shipping.",
+    codeDesc: "Share your code — your friend uses it on their first order to get {discount} off shipping.",
     pointsPerInvite: "You'll earn {points} points once your friend's order is delivered",
     copyCode: "Copy code",
     codeCopied: "Code copied",
@@ -81,7 +81,7 @@ const referral = {
     checkoutCodeLabel: "Referral code (optional)",
     checkoutCodePlaceholder: "Enter your friend's code",
     checkingCode: "Checking code...",
-    shippingSavedLabel: "Free shipping",
+    shippingSavedLabel: "Shipping discount",
   },
 };
 

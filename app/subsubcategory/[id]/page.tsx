@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import api from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePageTitle } from "@/utils/usePageTitle";
 
 const PER_PAGE = 40;
 
@@ -37,7 +38,7 @@ export default function SubsubcategoryPage() {
           name: p.name,
           price: p.price_after ?? p.price,
           originalPrice: p.price_before,
-          image: p.images?.[0] || p.image || "/pl1.jpg",
+          image: p.images?.[0] || p.image || "/product-placeholder.jpg",
           images: p.images,
           discount: p.discount || 0,
           rating: p.avg_rating || p.reviews?.average_rating || 0,
@@ -62,6 +63,7 @@ export default function SubsubcategoryPage() {
   };
 
   const displayName = subsubcategoryName || t('subcategory.defaultSubsubcategoryName');
+  usePageTitle(subsubcategoryName);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">

@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -116,9 +117,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <div className="bg-dark rounded-full p-3 w-16 h-16 flex items-center justify-center">
-              <span className="text-white font-bold text-2xl">TIX</span>
-            </div>
+            <Image src="/logo.svg" alt="Tix" width={64} height={64} priority />
           </div>
           <p className="text-text-muted">{t('auth.registerSubtitle')}</p>
         </div>

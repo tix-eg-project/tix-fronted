@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import { t as tApi } from "@/utils/helpers";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePageTitle } from "@/utils/usePageTitle";
 
 function StarRating({ value }: { value: number }) {
   const rounded = Math.min(5, Math.max(0, Math.round(value || 0)));
@@ -46,7 +47,7 @@ export default function VendorStorePage() {
               name: p.name,
               price: p.price_after ?? p.price,
               originalPrice: p.price_before,
-              image: p.images?.[0] || p.image || "/pl1.jpg",
+              image: p.images?.[0] || p.image || "/product-placeholder.jpg",
               images: p.images,
               discount: p.discount || 0,
               rating: p.avg_rating || p.reviews?.average_rating || 0,
@@ -64,6 +65,8 @@ export default function VendorStorePage() {
 
     fetchVendorData();
   }, [vendorId, lang]);
+
+  usePageTitle(profile?.company_name || profile?.store_name || null);
 
   if (loading) {
     return (

@@ -7,7 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { formatCurrency, calculateDiscount, t as tApi, generateSlug } from "@/utils/helpers";
+import { formatCurrency, displayDiscount, t as tApi, generateSlug } from "@/utils/helpers";
 import { toast } from "react-toastify";
 import type { ProductCardProps } from "@/utils/Types/products";
 import { productHref } from "@/utils/recommendations";
@@ -37,7 +37,7 @@ export default function ProductCard({
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { state: authState } = useAuth();
   const { t, lang } = useLanguage();
-  const discountPct = discount || calculateDiscount(originalPrice || 0, price);
+  const discountPct = displayDiscount(originalPrice, price, discount);
   const wishlisted = isInWishlist(id);
   const productName = tApi(name, lang);
 
@@ -81,10 +81,6 @@ export default function ProductCard({
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!authState.isAuthenticated) {
-      toast.info(t("products.loginFirstToAddToCart"));
-      return;
-    }
     try {
       const { outcome } = await addToCart(id);
       if (outcome === "already") toast.info(t("products.alreadyInCart"));
@@ -123,7 +119,7 @@ export default function ProductCard({
             <div className="absolute inset-0 p-1.5">
               <div className="relative w-full h-full">
                 <Image
-                  src={selectedColor.image || "/pl1.jpg"}
+                  src={selectedColor.image || "/product-placeholder.jpg"}
                   alt={`${productName} - ${selectedColor.name}`}
                   fill
                   className="object-contain"
@@ -139,7 +135,7 @@ export default function ProductCard({
                   {gallery.map((img, i) => (
                     <Image
                       key={`fg-${i}`}
-                      src={img || "/pl1.jpg"}
+                      src={img || "/product-placeholder.jpg"}
                       alt={i === 0 ? productName : ""}
                       aria-hidden={i !== 0}
                       fill
@@ -163,7 +159,7 @@ export default function ProductCard({
                   <div key={`m-${i}`} className="w-full h-full flex-shrink-0 snap-center p-1">
                     <div className="relative w-full h-full">
                       <Image
-                        src={img || "/pl1.jpg"}
+                        src={img || "/product-placeholder.jpg"}
                         alt={i === 0 ? productName : ""}
                         aria-hidden={i !== 0}
                         fill
@@ -230,7 +226,7 @@ export default function ProductCard({
                   style={
                     color.code
                       ? { backgroundColor: color.code }
-                      : { backgroundImage: `url(${color.image || "/pl1.jpg"})` }
+                      : { backgroundImage: `url(${color.image || "/product-placeholder.jpg"})` }
                   }
                 />
               ))}

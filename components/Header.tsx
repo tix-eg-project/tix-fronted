@@ -1,6 +1,7 @@
 ﻿'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
 import { useWishlist } from '@/context/WishlistContext'
@@ -8,16 +9,17 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import {
   Search, ShoppingCart, User, Menu, X, Heart,
-  ChevronDown, LogOut, Package, UserCircle, Award, MessageCircle, Gift, Clock
+  ChevronDown, LogOut, Package, UserCircle, Award, MessageCircle, Gift, Clock, Crown
 } from 'lucide-react'
 import { useChat } from '@/context/ChatContext'
 import api from '@/lib/api'
-import { generateSlug, t as tApi } from '@/utils/helpers'
+import { formatCurrency, generateSlug, getProductImage, t as tApi } from '@/utils/helpers'
 import { useLoyaltySummary } from '@/utils/useLoyaltySummary'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import CategoryBar from './CategoryBar'
 import LanguageSwitcher from './LanguageSwitcher'
+import VoiceSearchButton from './VoiceSearchButton'
 
 export default function Header() {
   const { lang, t } = useLanguage()
@@ -25,6 +27,7 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<any[]>([])
   const [showSearchResults, setShowSearchResults] = useState(false)
+  const [didYouMean, setDidYouMean] = useState<string | null>(null)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const { state: cartState } = useCart()
   const { items: wishlistItems } = useWishlist()
@@ -55,19 +58,22 @@ export default function Header() {
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSearchResults([])
+      setDidYouMean(null)
       return
     }
     const timer = setTimeout(async () => {
       try {
-        const response = await api.get(`/search?q=${encodeURIComponent(searchQuery)}`)
+        const response = await api.get(`/search`, { params: { q: searchQuery, per_page: 8 } })
         if (response.data.status) {
           setSearchResults(response.data.data || [])
+          setDidYouMean(response.data.did_you_mean || null)
           setShowSearchResults(true)
         }
       } catch {
         setSearchResults([])
+        setDidYouMean(null)
       }
-    }, 400)
+    }, 350)
     return () => clearTimeout(timer)
   }, [searchQuery])
 
@@ -79,11 +85,24 @@ export default function Header() {
     router.push(slug ? `/product/${id}/${slug}` : `/product/${id}`)
   }
 
-  const handleSearchAll = () => {
-    if (!searchQuery.trim()) return
+  const handleSearchAll = (override?: string) => {
+    const q = (typeof override === 'string' ? override : searchQuery).trim()
+    if (!q) return
     setShowSearchResults(false)
-    router.push(`/products?q=${encodeURIComponent(searchQuery.trim())}`)
+    router.push(`/products?q=${encodeURIComponent(q)}`)
   }
+
+  // Spoken words fill the box as they come; the search runs when the speaker stops.
+  const voice = (
+    <VoiceSearchButton
+      className="absolute start-0 top-0 h-full px-3"
+      onText={(text) => setSearchQuery(text)}
+      onFinal={(text) => {
+        setSearchQuery(text)
+        handleSearchAll(text)
+      }}
+    />
+  )
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') handleSearchAll()
@@ -111,8 +130,9 @@ export default function Header() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between py-4 gap-4">
           {/* Logo on the left */}
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-2xl font-bold text-black">Tix</span>
+          <Link href="/" className="flex items-center gap-2 flex-shrink-0" aria-label="Tix">
+            <Image src="/logo.svg" alt="Tix" width={36} height={36} priority />
+            <span className="text-2xl font-bold text-black hidden sm:inline">Tix</span>
           </Link>
 
           {/* Search Bar in the middle */}
@@ -124,10 +144,11 @@ export default function Header() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                className="w-full bg-white border border-gray-400 text-black placeholder:text-gray-500 ps-10 focus-visible:border-black focus-visible:ring-0"
+                className="w-full bg-white border border-gray-400 text-black placeholder:text-gray-500 ps-10 pe-10 focus-visible:border-black focus-visible:ring-0"
               />
+              {voice}
               <button
-                onClick={handleSearchAll}
+                onClick={() => handleSearchAll()}
                 className="absolute end-0 top-0 h-full px-3 flex items-center hover:text-black text-gray-600 transition-colors"
               >
                 <Search className="h-4 w-4" />
@@ -136,16 +157,36 @@ export default function Header() {
             {/* Search Results Dropdown */}
             {showSearchResults && searchQuery && (
               <div className="absolute top-full mt-2 w-full z-50 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
-                <div className="max-h-72 overflow-y-auto">
+                {didYouMean && (
+                  <button
+                    onClick={() => setSearchQuery(didYouMean)}
+                    className="w-full text-start px-4 py-2 text-xs text-gray-600 bg-amber-50 border-b border-amber-100 hover:bg-amber-100"
+                  >
+                    {t('extras.didYouMean')}: <span className="font-bold text-black">{didYouMean}</span>؟
+                  </button>
+                )}
+                <div className="max-h-96 overflow-y-auto">
                   {searchResults.length > 0 ? (
                     searchResults.map((item: any) => (
                       <button
                         key={item.id}
                         onClick={() => handleSearchSelect(item.id, item.name)}
-                        className="w-full text-start px-4 py-3 flex items-center gap-3 hover:bg-gray-100 transition-colors border-b border-gray-100 last:border-0"
+                        className="w-full text-start px-3 py-2 flex items-center gap-3 hover:bg-gray-100 transition-colors border-b border-gray-100 last:border-0"
                       >
-                        <Search className="w-4 h-4 flex-shrink-0 text-gray-400" />
-                        <span className="text-sm text-gray-900 truncate">{tApi(item.name, lang)}</span>
+                        <span className="relative w-11 h-11 shrink-0 rounded-md bg-gray-50 overflow-hidden border border-gray-100">
+                          <Image src={getProductImage(item)} alt="" fill sizes="44px" className="object-contain p-0.5" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm text-gray-900 truncate">{tApi(item.name, lang)}</span>
+                          {(item.subcategory?.name || item.category?.name) && (
+                            <span className="block text-[11px] text-gray-500 truncate">
+                              {t('extras.searchIn')} {tApi(item.subcategory?.name || item.category?.name, lang)}
+                            </span>
+                          )}
+                        </span>
+                        {Number(item.price_after ?? item.price) > 0 && (
+                          <span className="text-xs font-bold text-gray-900 shrink-0">{formatCurrency(Number(item.price_after ?? item.price))}</span>
+                        )}
                       </button>
                     ))
                   ) : (
@@ -155,7 +196,7 @@ export default function Header() {
                   )}
                 </div>
                 <button
-                  onClick={handleSearchAll}
+                  onClick={() => handleSearchAll()}
                   className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-black hover:bg-gray-900 transition-colors border-t border-gray-200"
                 >
                   <Search className="w-4 h-4" />
@@ -230,6 +271,10 @@ export default function Header() {
                         )}
                       </Link>
                     )}
+                    <Link href="/prime" onClick={() => setUserMenuOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100">
+                      <Crown className="h-4 w-4 text-amber-500" />
+                      {t('extras.primeNav')}
+                    </Link>
                     <button
                       onClick={handleLogout}
                       className="w-full text-start px-4 py-2 text-sm hover:bg-gray-100 flex items-center gap-2 text-red-600 border-top border-gray-100"
@@ -328,10 +373,11 @@ export default function Header() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
-              className="w-full bg-white border border-gray-300 focus-visible:border-black focus-visible:ring-0"
+              className="w-full bg-white border border-gray-300 ps-10 pe-10 focus-visible:border-black focus-visible:ring-0"
             />
+            {voice}
             <button
-              onClick={handleSearchAll}
+              onClick={() => handleSearchAll()}
               className="absolute end-0 top-0 h-full px-3 flex items-center text-gray-500 hover:text-black transition-colors"
             >
               <Search className="h-4 w-4" />

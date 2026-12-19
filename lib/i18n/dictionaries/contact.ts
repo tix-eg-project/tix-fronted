@@ -1,7 +1,7 @@
 const contact = {
   ar: {
     metaTitle: "تواصل معنا",
-    metaDescription: "تواصل مع فريق TIX للمساعدة والدعم الفني",
+    metaDescription: "تواصل مع فريق Tix للمساعدة والدعم الفني",
     heroTitle: "تواصل معنا",
     heroSubtitle: "نسعد بتواصلك معنا. أرسل لنا رسالتك وسنرد في أقرب وقت.",
     phoneLabel: "الهاتف",
@@ -20,7 +20,7 @@ const contact = {
   },
   en: {
     metaTitle: "Contact Us",
-    metaDescription: "Get in touch with the TIX team for help and support",
+    metaDescription: "Get in touch with the Tix team for help and support",
     heroTitle: "Contact Us",
     heroSubtitle: "We'd love to hear from you. Send us your message and we'll reply as soon as possible.",
     phoneLabel: "Phone",

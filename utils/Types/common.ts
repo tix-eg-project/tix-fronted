@@ -125,6 +125,9 @@ export interface CartSummary {
     code: string;
     discount: number;
   };
+  /** Free shipping the account has (admin grant or Tix Prime), taken off the shipping. */
+  shipping_discount?: number;
+  free_shipping_reason?: "granted" | "prime" | null;
 }
 
 export interface User {

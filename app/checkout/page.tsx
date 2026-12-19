@@ -402,7 +402,7 @@ export default function CheckoutPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={item.id}
-                    src={item.product.variant_item?.image || item.product.images?.[0] || "/pl1.jpg"}
+                    src={item.product.variant_item?.image || item.product.images?.[0] || "/product-placeholder.jpg"}
                     alt={item.product.name}
                     title={`${item.product.name} × ${item.quantity}`}
                     className="w-12 h-12 rounded-lg object-cover bg-white border border-amber-100 shrink-0"
@@ -729,6 +729,14 @@ export default function CheckoutPage() {
                   <div className="flex justify-between">
                     <span className="text-text-muted">{t("checkout.zone")}</span>
                     <span>{tApi(summary.shipping_zone.name, lang)}</span>
+                  </div>
+                )}
+                {(summary.shipping_discount ?? 0) > 0 && (
+                  <div className="flex justify-between text-success">
+                    <span>
+                      {summary.free_shipping_reason === "prime" ? t("extras.freeShippingPrime") : t("extras.freeShippingGranted")}
+                    </span>
+                    <span>-{formatCurrency(summary.shipping_discount ?? 0)}</span>
                   </div>
                 )}
                 {summary.discount > 0 && (

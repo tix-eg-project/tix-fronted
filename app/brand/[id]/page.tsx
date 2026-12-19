@@ -6,6 +6,7 @@ import { Tag } from "lucide-react";
 import api from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePageTitle } from "@/utils/usePageTitle";
 
 const PER_PAGE = 10;
 
@@ -33,7 +34,7 @@ export default function BrandPage() {
             name: item.name,
             price: item.price_after ?? item.price,
             originalPrice: item.price_before,
-            image: item.images?.[0] || "/pl1.jpg",
+            image: item.images?.[0] || "/product-placeholder.jpg",
             images: item.images,
             discount: item.discount || 0,
             rating: item.avg_rating || 0,
@@ -62,6 +63,7 @@ export default function BrandPage() {
   };
 
   const displayName = brandName || t('brand.defaultBrandName');
+  usePageTitle(brandName);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">

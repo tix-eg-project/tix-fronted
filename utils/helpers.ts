@@ -24,8 +24,24 @@ export function formatCurrency(price: number): string {
 }
 
 export function calculateDiscount(originalPrice: number, currentPrice: number): number {
-  if (!originalPrice || originalPrice <= currentPrice) return 0;
-  return Math.round(((originalPrice - currentPrice) / originalPrice) * 100);
+  const before = Number(originalPrice) || 0;
+  const after = Number(currentPrice) || 0;
+  if (before <= 0 || after < 0 || before <= after) return 0;
+  // Never "200%" or "100%": a product that still costs something is at most 99% off.
+  return Math.min(99, Math.max(0, Math.round(((before - after) / before) * 100)));
+}
+
+/**
+ * The percent off a card shows. Computed from the two prices when both are
+ * there (so it always matches what the customer pays); the API's own number
+ * only when it isn't, clamped to 1-99 either way.
+ */
+export function displayDiscount(originalPrice?: number | null, currentPrice?: number | null, apiDiscount?: number | null): number {
+  const fromPrices = calculateDiscount(Number(originalPrice) || 0, Number(currentPrice) || 0);
+  if (fromPrices > 0) return fromPrices;
+  if (Number(originalPrice) > 0 && Number(currentPrice) > 0) return 0;
+  const n = Math.round(Number(apiDiscount) || 0);
+  return n > 0 && n < 100 ? n : 0;
 }
 
 /**
@@ -47,7 +63,7 @@ export function t(value: any, lang: "ar" | "en" = "ar"): string {
 }
 
 // Extracts a valid image URL from product data regardless of API format
-export function getProductImage(p: any, fallback = "/pl1.jpg"): string {
+export function getProductImage(p: any, fallback = "/product-placeholder.jpg"): string {
   const raw = p?.images?.[0] ?? p?.image ?? null;
   if (!raw) return fallback;
   if (typeof raw === "string") return raw || fallback;
@@ -61,7 +77,7 @@ export function getProductImage(p: any, fallback = "/pl1.jpg"): string {
  */
 const AUTH_ERROR_MAP: Record<string, string> = {
   // Login / Register
-  invalid_credentials:      "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  invalid_credentials:      "رقم الموبايل أو كلمة السر غلط.",
   user_not_found:           "المستخدم غير موجود.",
   email_not_verified:       "يرجى تأكيد البريد الإلكتروني أولاً.",
   email_not_registered:     "البريد الإلكتروني غير مسجل.",

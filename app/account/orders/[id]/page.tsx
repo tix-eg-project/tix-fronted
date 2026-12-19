@@ -8,6 +8,7 @@ import { formatCurrency, t as tApi } from "@/utils/helpers";
 import { Package, ArrowRight, ArrowLeft, RotateCcw, X, XCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "react-toastify";
+import OrderTracker from "@/components/OrderTracker";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-gray-100 text-gray-700",
@@ -79,7 +80,7 @@ function ReturnModal({ item, orderId, onClose, onSuccess }: ReturnModalProps) {
         {/* Product info */}
         <div className="flex items-center gap-3 px-5 py-4 bg-gray-50 border-b border-gray-100">
           <Image
-            src={item.image || item.product?.image || "/pl1.jpg"}
+            src={item.image || item.product?.image || "/product-placeholder.jpg"}
             alt=""
             width={48}
             height={48}
@@ -278,12 +279,16 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
 
+        <div className="mb-4">
+          <OrderTracker status={order.status} deliveredAt={order.delivered_at} />
+        </div>
+
         {items.length > 0 && (
           <div className="border-t border-divider pt-4 space-y-3">
             {items.map((item: any, idx: number) => (
               <div key={idx} className="flex items-center gap-3">
                 <Image
-                  src={item.image || item.product?.image || "/pl1.jpg"}
+                  src={item.image || item.product?.image || "/product-placeholder.jpg"}
                   alt=""
                   width={50}
                   height={50}

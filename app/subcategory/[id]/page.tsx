@@ -8,6 +8,8 @@ import api from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import { t as tApi } from "@/utils/helpers";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePageTitle } from "@/utils/usePageTitle";
+import { BestSellersForSubcategory } from "@/components/BestSellersSection";
 
 const PER_PAGE = 40;
 
@@ -38,7 +40,7 @@ export default function SubcategoryPage() {
           name: p.name,
           price: p.price_after ?? p.price,
           originalPrice: p.price_before,
-          image: p.images?.[0] || p.image || "/pl1.jpg",
+          image: p.images?.[0] || p.image || "/product-placeholder.jpg",
           images: p.images,
           discount: p.discount || 0,
           rating: p.avg_rating || p.reviews?.average_rating || 0,
@@ -74,6 +76,7 @@ export default function SubcategoryPage() {
   }, [subcategoryId, lang]);
 
   const displayName = subcategoryName || t('subcategory.defaultSubcategoryName');
+  usePageTitle(subcategoryName);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -100,6 +103,9 @@ export default function SubcategoryPage() {
         )}
       </div>
 
+      {/* Best sellers in this sub-category */}
+      <BestSellersForSubcategory subcategoryId={subcategoryId} name={displayName} />
+
       {/* Sub-subcategories */}
       {subsubcategories.length > 0 && (
         <div className="mb-8">
@@ -113,7 +119,7 @@ export default function SubcategoryPage() {
               >
                 <div className="relative w-28 h-28 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-t-2xl overflow-hidden bg-gray-50">
                   <Image
-                    src={sub.image || "/pl1.jpg"}
+                    src={sub.image || "/product-placeholder.jpg"}
                     alt={tApi(sub.name, lang)}
                     fill
                     className="object-cover"

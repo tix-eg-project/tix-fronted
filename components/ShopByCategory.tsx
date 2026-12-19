@@ -96,7 +96,7 @@ export default function ShopByCategory({ categories }: { categories: CategoryNav
             >
               <div className="relative w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 rounded-t-2xl overflow-hidden bg-gray-50 border border-gray-100">
                 <Image
-                  src={cat.image || "/pl1.jpg"}
+                  src={cat.image || "/product-placeholder.jpg"}
                   alt={cat.name}
                   fill
                   className="object-cover"

@@ -51,7 +51,8 @@ export class ApiValidationError extends Error {
 export interface AuthContextType {
   state: AuthState;
   /** Throws EmailNotVerifiedError when the email still needs its code. */
-  login: (email: string, password: string) => Promise<void>;
+  /** identifier: phone number, or the email of an old account without one. */
+  login: (identifier: string, password: string) => Promise<void>;
   /**
    * Creates the account; it is usable once the emailed code is verified.
    * Throws ApiValidationError when the API rejects a field.

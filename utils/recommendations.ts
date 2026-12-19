@@ -77,6 +77,7 @@ export function currentRefSource(): RecSource | undefined {
  */
 export function trackProductView(productId: string | number, source?: RecSource): void {
   if (typeof window === "undefined") return;
+  rememberViewed(productId);
   const loggedIn = Boolean(localStorage.getItem("token") || document.cookie.includes("auth_token="));
   const body: Record<string, unknown> = { product_id: Number(productId) };
   if (source) body.source = source;
@@ -86,4 +87,48 @@ export function trackProductView(productId: string | number, source?: RecSource)
     body.guest_id = id;
   }
   api.post("/events/view", body).catch(() => {});
+}
+
+const VIEWED_KEY = "tix_recently_viewed";
+const VIEWED_MAX = 30;
+
+/** Keeps the last products this browser opened, newest first, for "recently viewed". */
+function rememberViewed(productId: string | number): void {
+  try {
+    const id = Number(productId);
+    if (!id) return;
+    const list = recentlyViewedIds().filter((x) => x !== id);
+    list.unshift(id);
+    localStorage.setItem(VIEWED_KEY, JSON.stringify(list.slice(0, VIEWED_MAX)));
+  } catch {
+    // private mode or full storage: the section just stays empty
+  }
+}
+
+/** Product ids this browser opened, newest first. */
+export function recentlyViewedIds(): number[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(VIEWED_KEY) || "[]");
+    return Array.isArray(raw) ? raw.map(Number).filter((n) => Number.isFinite(n) && n > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The recently viewed products themselves, still on sale, in the order they were opened. */
+export async function fetchRecentlyViewed(limit = 12, exclude: Array<string | number> = []): Promise<ProductCardProps[]> {
+  const ids = recentlyViewedIds();
+  const loggedIn =
+    typeof window !== "undefined" &&
+    Boolean(localStorage.getItem("token") || document.cookie.includes("auth_token="));
+  if (!ids.length && !loggedIn) return [];
+  try {
+    const res = await api.get("/recommendations/recently-viewed", {
+      params: { ids: ids.join(","), limit, exclude: exclude.join(",") },
+    });
+    return recList(res).map(mapRecProduct);
+  } catch {
+    return [];
+  }
 }

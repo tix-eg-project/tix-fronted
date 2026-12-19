@@ -11,6 +11,8 @@ export interface ReferralInfo {
   needs_username: boolean;
   points_per_invite: number;
   stats: ReferralStats;
+  /** What a friend's code takes off their first order's shipping: "50%" or "30 جنيه". */
+  shipping_discount?: { type: "percent" | "fixed"; value: number; label: string };
 }
 
 export interface ReferralCheckResult {

@@ -8,6 +8,7 @@ import LatestProducts from "@/components/LatestProducts";
 import ProductCard from "@/components/ProductCard";
 import ShopByCategory from "@/components/ShopByCategory";
 import ForYouSection from "@/components/ForYouSection";
+import { BestSellersHome } from "@/components/BestSellersSection";
 
 // Below-the-fold section — split into its own chunk instead of the
 // homepage's main bundle, since it's rendered last and not needed
@@ -19,8 +20,8 @@ import type { ProductCardProps } from "@/utils/Types/products";
 import { getProductImage, t as tApi } from "@/utils/helpers";
 
 export const metadata: Metadata = {
-  title: "TIX - تسوق أفضل المنتجات بأفضل الأسعار",
-  description: "منصة TIX للتجارة الإلكترونية في مصر - ملابس، إلكترونيات، مستحضرات تجميل",
+  title: "Tix - تسوق أفضل المنتجات بأفضل الأسعار",
+  description: "منصة Tix للتجارة الإلكترونية في مصر - ملابس، إلكترونيات، مستحضرات تجميل",
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://admin.tix-eg.com";
@@ -89,7 +90,7 @@ export default async function HomePage() {
     categories.slice(0, 4).map(async (cat) => ({
       id: cat.id,
       name: cat.name,
-      products: await fetchCategoryProducts(cat.id, 5, lang),
+      products: await fetchCategoryProducts(cat.id, 10, lang),
     })),
   );
 
@@ -109,6 +110,9 @@ export default async function HomePage() {
 
       {/* 3.75) Picked for you — the AI model's picks */}
       <ForYouSection />
+
+      {/* 3.9) Best sellers in each sub-category */}
+      <BestSellersHome />
 
       {/* 4) Latest Products */}
       <LatestProducts />

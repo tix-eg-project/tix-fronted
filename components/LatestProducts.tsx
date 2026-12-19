@@ -15,7 +15,7 @@ function mapProduct(p: any): ProductCardProps {
     name: p.name,
     price: p.price_after ?? p.price,
     originalPrice: p.price_before,
-    image: p.images?.[0] || "/pl1.jpg",
+    image: p.images?.[0] || "/product-placeholder.jpg",
     images: p.images,
     rating: p.avg_rating ?? p.reviews?.average_rating ?? 0,
     reviewsCount: p.reviews?.count ?? p.reviews_count ?? 0,

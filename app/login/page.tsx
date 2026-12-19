@@ -1,11 +1,12 @@
 'use client'
 import { Suspense, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Mail, Lock, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react'
+import { Phone, Lock, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react'
 import { toast } from 'react-toastify'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
@@ -29,8 +30,17 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const redirectPath = searchParams.get('redirect') || '/'
 
+  // The phone number (Arabic digits too), or the email of an old account.
   const loginSchema = z.object({
-    email: z.string().email(t('auth.invalidEmail')),
+    identifier: z
+      .string()
+      .trim()
+      .min(1, t('extras.phoneRequired'))
+      .refine((v) => {
+        if (v.includes('@')) return z.string().email().safeParse(v).success
+        const digits = v.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[^0-9]/g, '')
+        return digits.length >= 10 && digits.length <= 15
+      }, t('extras.phoneInvalid')),
     password: z.string().min(6, t('auth.passwordMinLength')),
   })
   type LoginForm = z.infer<typeof loginSchema>
@@ -41,7 +51,7 @@ function LoginForm() {
 
   const onSubmit = async (data: LoginForm) => {
     try {
-      await login(data.email, data.password)
+      await login(data.identifier, data.password)
       toast.success(t('auth.loginSuccess'))
       window.location.href = redirectPath
     } catch (error: any) {
@@ -73,18 +83,24 @@ function LoginForm() {
     <div className="bg-white rounded-lg border border-border p-8">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
-          <label className="block text-sm font-semibold mb-2">{t('auth.email')}</label>
+          <label className="block text-sm font-semibold mb-2">{t('extras.phoneNumber')}</label>
           <div className="relative">
             <input
-              type="email"
-              {...register('email')}
-              placeholder="email@example.com"
+              type="text"
+              inputMode="tel"
+              autoComplete="username"
+              {...register('identifier')}
+              placeholder="01xxxxxxxxx"
               className={`input-field text-sm ${fieldPadding} focus:border-dark focus:shadow-none`}
               dir="ltr"
             />
-            <Mail className={`absolute ${iconSide} top-1/2 -translate-y-1/2 w-5 h-5 text-text-faint`} />
+            <Phone className={`absolute ${iconSide} top-1/2 -translate-y-1/2 w-5 h-5 text-text-faint`} />
           </div>
-          {errors.email && <p className="text-error text-xs mt-1">{errors.email.message}</p>}
+          {errors.identifier ? (
+            <p className="text-error text-xs mt-1">{errors.identifier.message}</p>
+          ) : (
+            <p className="text-text-muted text-[11px] mt-1">{t('extras.loginWithEmailHint')}</p>
+          )}
         </div>
 
         <div>
@@ -141,7 +157,7 @@ function LoginForm() {
         <div className="flex-1 h-px bg-divider" />
       </div>
 
-      <GoogleAuthButton onSuccess={() => { window.location.href = '/' }} />
+      <GoogleAuthButton onSuccess={() => { window.location.href = redirectPath }} />
 
       <p className="text-center text-text-muted mt-8">
         {t('auth.noAccount')}{' '}
@@ -163,9 +179,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="flex justify-center mb-8">
-            <div className="bg-dark rounded-full p-3 w-16 h-16 flex items-center justify-center">
-              <span className="text-white font-bold text-2xl">TIX</span>
-            </div>
+            <Image src="/logo.svg" alt="Tix" width={64} height={64} priority />
           </div>
 
           <h1 className="text-3xl font-bold text-center mb-2">{t('auth.loginTitle')}</h1>

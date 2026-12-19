@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { t as tApi } from "@/utils/helpers";
 import { useLanguage } from "@/context/LanguageContext";
 import ProductCard from "@/components/ProductCard";
+import { usePageTitle } from "@/utils/usePageTitle";
 
 function getRemainingDays(endDate: string) {
   const diff = new Date(endDate).getTime() - Date.now();
@@ -40,7 +41,7 @@ export default function OfferProductsPage() {
               name: p.name,
               price: p.price_after ?? p.price,
               originalPrice: p.price_before,
-              image: p.images?.[0] || p.image || "/pl1.jpg",
+              image: p.images?.[0] || p.image || "/product-placeholder.jpg",
               images: p.images,
               discount: p.discount || 0,
               rating: p.avg_rating || p.reviews?.average_rating || 0,
@@ -56,6 +57,7 @@ export default function OfferProductsPage() {
   }, [offerId, lang]);
 
   const displayName = tApi(offer?.name, lang) || offerName;
+  usePageTitle(displayName);
   const days = offer?.end_date ? getRemainingDays(offer.end_date) : null;
   const expired = days !== null && days <= 0;
 

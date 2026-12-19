@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     google: '8amSq9TaQsJ0PbXU4C6IjkY-jrcCgleav',
   },
   title: {
-    default: "تيكس tix | أفضل منصة تسوق أونلاين في مصر - ملابس ومستحضرات تجميل",
-    template: "%s | تيكس tix",
+    default: "Tix تيكس | أفضل منصة تسوق أونلاين في مصر - ملابس ومستحضرات تجميل",
+    template: "%s | Tix تيكس",
   },
   description:
     "تيكس (tix) أفضل منصة تسوق إلكتروني في مصر. أفضل منصة لبيع الملابس والهدوم، ومستحضرات التجميل والكوزمتكس، والإلكترونيات والأجهزة المنزلية والعناية الشخصية. أسعار منافسة، دفع عند الاستلام، توصيل سريع خلال 1-3 أيام لجميع محافظات مصر، واستبدال وإرجاع خلال 14 يوم.",
@@ -46,25 +46,26 @@ export const metadata: Metadata = {
     canonical: "https://tix-eg.com",
   },
   openGraph: {
-    title: "تيكس tix | أفضل منصة تسوق أونلاين في مصر",
+    title: "Tix تيكس | أفضل منصة تسوق أونلاين في مصر",
     description:
       "أفضل منصة لبيع الملابس ومستحضرات التجميل والإلكترونيات في مصر — أسعار منافسة وتوصيل سريع ودفع عند الاستلام.",
     url: "https://tix-eg.com",
-    siteName: "تيكس tix",
+    siteName: "Tix تيكس",
     locale: "ar_EG",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "تيكس tix | أفضل منصة تسوق أونلاين في مصر",
+    title: "Tix تيكس | أفضل منصة تسوق أونلاين في مصر",
     description: "أفضل منصة لبيع الملابس ومستحضرات التجميل والإلكترونيات في مصر",
   },
   icons: {
     icon: [
-      { url: "/logo.png", type: "image/png", sizes: "512x512" },
       { url: "/logo.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/logo.png", type: "image/png", sizes: "512x512" },
     ],
-    apple: "/logo.png",
+    apple: "/apple-touch-icon.png",
   },
 };
 

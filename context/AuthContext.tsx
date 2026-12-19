@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import { ApiValidationError, EmailNotVerifiedError, type AuthContextType, type AuthState, type PendingVerification } from "@/utils/Types/auth";
 import type { User } from "@/utils/Types/common";
 import { translateAuthError } from "@/utils/helpers";
+import { mergeGuestCart } from "@/utils/guestCart";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -98,8 +99,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signIn = useCallback((token: string, user: any) => {
+  const signIn = useCallback(async (token: string, user: any) => {
     saveAuth(token, user ?? {});
+    // The cart filled as a guest joins the account before any redirect, so
+    // the checkout page finds it there.
+    await mergeGuestCart();
     setState({
       user: user && Object.keys(user).length ? user : null,
       token,
@@ -108,10 +112,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  // identifier: the phone number (or, for an old account, the email).
+  const login = useCallback(async (identifier: string, password: string) => {
     let data: any;
+    const id = identifier.trim();
     try {
-      const response = await api.post("/auth/user/login", { email, password });
+      const response = await api.post("/auth/user/login", { login: id, password });
       data = response.data;
     } catch (err: unknown) {
       // 403 + needs_verification: the password was right, the email was never
@@ -119,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const body = (err as any)?.response?.data;
       if (body?.errors?.needs_verification) {
         throw new EmailNotVerifiedError(translateAuthError("email_not_verified"), {
-          email: body.errors.email || email,
+          email: body.errors.email || (id.includes("@") ? id : ""),
           emailSent: body.errors.email_sent !== false,
         });
       }
@@ -130,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(translateAuthError(data?.message || "invalid_credentials"));
     }
 
-    signIn(data.data?.token || data.token, data.data?.user || data.user);
+    await signIn(data.data?.token || data.token, data.data?.user || data.user);
   }, [signIn]);
 
   // Registering never signs in by itself: the API emails a 6-digit code and
@@ -179,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(translateAuthError(data?.message || "verify_code_failed"));
     }
 
-    signIn(data.data.token, data.data.user);
+    await signIn(data.data.token, data.data.user);
   }, [signIn]);
 
   const resendVerificationCode = useCallback(async (email: string) => {
@@ -204,6 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = data.data?.user || data.user || {};
 
       saveAuth(token, user);
+      await mergeGuestCart();
 
       setState({
         user: Object.keys(user).length ? user : null,

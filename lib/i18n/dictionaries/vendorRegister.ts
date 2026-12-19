@@ -1,6 +1,6 @@
 const vendorRegister = {
   ar: {
-    pageTitle: "انضم كتاجر في TIX",
+    pageTitle: "انضم كتاجر في Tix",
     pageSubtitle: "سجل متجرك وابدأ البيع على منصتنا",
     fullName: "الاسم الكامل",
     fullNamePlaceholder: "اسمك الكامل",
@@ -24,7 +24,7 @@ const vendorRegister = {
     registerError: "حدث خطأ في التسجيل",
   },
   en: {
-    pageTitle: "Join TIX as a Vendor",
+    pageTitle: "Join Tix as a Vendor",
     pageSubtitle: "Register your store and start selling on our platform",
     fullName: "Full Name",
     fullNamePlaceholder: "Your full name",

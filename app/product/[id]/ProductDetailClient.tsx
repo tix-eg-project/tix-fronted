@@ -26,7 +26,9 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useLoyaltySummary } from "@/utils/useLoyaltySummary";
 import { formatCurrency, calculateDiscount, t as tApi, generateSlug } from "@/utils/helpers";
 import ProductCard from "@/components/ProductCard";
-import { currentRefSource, productHref, recList, trackProductView } from "@/utils/recommendations";
+import { currentRefSource, fetchRecentlyViewed, productHref, recList, trackProductView } from "@/utils/recommendations";
+import DeliveryPromise from "@/components/DeliveryPromise";
+import type { ProductCardProps } from "@/utils/Types/products";
 import ProductVariantPicker from "@/components/ProductVariantPicker";
 import ShareWithFriendButton from "@/components/chat/ShareWithFriendButton";
 import type { VariantGroup, VariantItem, VariantItemFull } from "@/utils/Types/common";
@@ -137,6 +139,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
   // «كمّل اللوك»: pieces that go with this one (fashion only, from the AI model)
   const [outfitProducts, setOutfitProducts] = useState<any[]>([]);
   const [selectedBoughtTogether, setSelectedBoughtTogether] = useState<string[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<ProductCardProps[]>([]);
   const [isImageZooming, setIsImageZooming] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 50, y: 50 });
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -269,7 +272,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
           name: p.name,
           price: p.price_after || p.price,
           originalPrice: p.price_before,
-          image: p.images?.[0] || p.image || "/pl1.jpg",
+          image: p.images?.[0] || p.image || "/product-placeholder.jpg",
           discount: p.discount || 0,
           rating: p.reviews?.average_rating || 0,
           reviewsCount: p.reviews?.count || 0,
@@ -279,8 +282,8 @@ export default function ProductDetailClient({ productId }: { productId: string }
     // All three come from the AI model; the backend fills any gap with the
     // old same-category rules, so a section is never empty because of it.
     const [relatedRes, compRes, outfitRes] = await Promise.allSettled([
-      api.get(`/products/${productId}/related`, { params: { limit: 8 } }),
-      api.get(`/products/${productId}/bundle`, { params: { limit: 5 } }),
+      api.get(`/products/${productId}/related`, { params: { limit: 16 } }),
+      api.get(`/products/${productId}/bundle`, { params: { limit: 12 } }),
       api.get(`/products/${productId}/outfit`),
     ]);
 
@@ -289,12 +292,12 @@ export default function ProductDetailClient({ productId }: { productId: string }
     if (related === null) {
       // The link itself failed: the old way, so the section still shows.
       try {
-        related = recList(await api.get(`/product/filter?related_to=${productId}&per_page=8`));
+        related = recList(await api.get(`/product/filter?related_to=${productId}&per_page=16`));
       } catch {
         related = [];
       }
     }
-    setRelatedProducts(mapProducts(related).slice(0, 8));
+    setRelatedProducts(mapProducts(related).slice(0, 16));
 
     // Bought together / buy together and save (discounted pieces)
     let comp: any[] | null = compRes.status === "fulfilled" ? recList(compRes.value) : null;
@@ -302,14 +305,17 @@ export default function ProductDetailClient({ productId }: { productId: string }
       try {
         comp = recList(
           await (categoryId
-            ? api.get(`/products?category_id=${categoryId}&limit=10`)
+            ? api.get(`/products?category_id=${categoryId}&limit=16`)
             : api.get(`/product/discounted`)),
         );
       } catch {
         comp = [];
       }
     }
-    setComplementaryProducts(mapProducts(comp).slice(0, 5));
+    const compList = mapProducts(comp).slice(0, 12);
+    setComplementaryProducts(compList);
+    // Like Amazon: the whole set starts ticked, this product and the three with it.
+    setSelectedBoughtTogether([String(productId), ...compList.slice(0, 3).map((p) => String(p.id))]);
 
     // Complete the look: one whole outfit, or nothing
     setOutfitProducts(outfitRes.status === "fulfilled" ? mapProducts(recList(outfitRes.value)) : []);
@@ -353,6 +359,8 @@ export default function ProductDetailClient({ productId }: { productId: string }
   // One view per product opened, with where the click came from (?ref=),
   // so the AI model learns what people look at.
   useEffect(() => {
+    // The list from before this view, so the product itself isn't in it.
+    fetchRecentlyViewed(12, [productId]).then(setRecentlyViewed);
     trackProductView(productId, currentRefSource());
   }, [productId]);
 
@@ -373,10 +381,6 @@ export default function ProductDetailClient({ productId }: { productId: string }
   }, [reviewsData?.viewer?.my_review]);
 
   const handleAddToCart = async () => {
-    if (!authState.isAuthenticated) {
-      toast.info(t('product.loginFirst'));
-      return;
-    }
     try {
       setAddingToCart(true);
       // Already in the cart: it takes the quantity picked here, or says so.
@@ -492,7 +496,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
       {t('product.sizeGuide')}
     </button>
   ) : null;
-  const baseImages = product.images?.length > 0 ? product.images : ["/pl1.jpg"];
+  const baseImages = product.images?.length > 0 ? product.images : ["/product-placeholder.jpg"];
   // A combination's own photos, if it has any, replace the gallery entirely -
   // a customer picking "Red" should see red, not red mixed in with every
   // other colour's product shots. Falls back to the product's own images
@@ -508,10 +512,6 @@ export default function ProductDetailClient({ productId }: { productId: string }
       ? product.features.filter(Boolean).map((f: any) => typeof f === 'object' ? tApi(f, lang) : f)
       : [];
   const handleAddBoughtTogether = async () => {
-    if (!authState.isAuthenticated) {
-      toast.info(t('product.loginFirstToAddToCart'));
-      return;
-    }
     try {
       setAddingToCart(true);
       // Lines already in the cart keep their quantity.
@@ -645,7 +645,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                   aria-label={t('product.imageAlt', { index: index + 1 })}
                 >
                   <Image
-                    src={typeof img === "string" ? img : "/pl1.jpg"}
+                    src={typeof img === "string" ? img : "/product-placeholder.jpg"}
                     alt={`${tApi(product.name, lang)} ${index + 1}`}
                     fill
                     className="object-contain"
@@ -666,7 +666,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
               onClick={openLightbox}
             >
               <Image
-                src={typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/pl1.jpg"}
+                src={typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/product-placeholder.jpg"}
                 alt=""
                 aria-hidden="true"
                 fill
@@ -674,7 +674,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 sizes="(max-width: 1024px) 100vw, 50vw"
               />
               <Image
-                src={typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/pl1.jpg"}
+                src={typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/product-placeholder.jpg"}
                 alt={`${tApi(product.name, lang)} ${activeImageIndex + 1}`}
                 fill
                 className="object-contain scale-105"
@@ -685,7 +685,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 <div
                   className="absolute inset-0 z-20 hidden lg:block pointer-events-none"
                   style={{
-                    backgroundImage: `url(${typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/pl1.jpg"})`,
+                    backgroundImage: `url(${typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/product-placeholder.jpg"})`,
                     backgroundRepeat: "no-repeat",
                     backgroundSize: "200%",
                     backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`,
@@ -791,7 +791,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 }}
               >
                 <Image
-                  src={typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/pl1.jpg"}
+                  src={typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/product-placeholder.jpg"}
                   alt={`${tApi(product.name, lang)} ${activeImageIndex + 1}`}
                   fill
                   className="object-contain pointer-events-none"
@@ -1000,11 +1000,6 @@ export default function ProductDetailClient({ productId }: { productId: string }
                     )}
                   </div>
                 )}
-                {maxOrderQty !== null && (
-                  <p className="text-xs text-gray-400 mt-1">
-                    {t('product.maxOrderQty')}: <span className="font-semibold text-gray-600">{maxOrderQty} {t('product.pieces')}</span>
-                  </p>
-                )}
               </div>
             </>
           )}
@@ -1014,16 +1009,19 @@ export default function ProductDetailClient({ productId }: { productId: string }
             </div>
           )}
 
+          {/* "Order within ... and get it on ..." */}
+          {inStock && <DeliveryPromise className="mt-5" />}
+
           {/* ── Action Buttons ── */}
           {/* Buy Now */}
           <button
             onClick={async () => {
-              if (!authState.isAuthenticated) { toast.info(t('product.loginFirst')); return; }
               try {
                 setAddingToCart(true);
                 // Already in the cart: no second line, just the quantity picked here.
                 await addToCart(product!.id, quantity, selectedItem?.id || null, null, { setQuantity: true });
-                router.push('/checkout');
+                // A guest signs in first; the cart waits for them and joins their account.
+                router.push(authState.isAuthenticated ? '/checkout' : `/login?redirect=${encodeURIComponent('/checkout')}`);
               } catch (error: any) {
                 toast.error(error.response?.data?.message || t('product.errorAdding'));
                 setAddingToCart(false);
@@ -1379,7 +1377,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                   className="flex-shrink-0 w-32 flex flex-col items-center gap-2 group"
                 >
                   <div className="relative w-32 h-32 bg-white rounded-xl overflow-hidden border border-gray-100 group-hover:border-gray-300 transition-colors">
-                    <Image src={prod.image || "/pl1.jpg"} alt={tApi(prod.name, lang)} fill className="object-contain p-2" sizes="128px" />
+                    <Image src={prod.image || "/product-placeholder.jpg"} alt={tApi(prod.name, lang)} fill className="object-contain p-2" sizes="128px" />
                   </div>
                   <div className="text-center w-full">
                     <p className="text-[11px] font-bold text-gray-900 leading-tight line-clamp-2 mb-1 h-7 group-hover:underline">{tApi(prod.name, lang)}</p>
@@ -1399,129 +1397,116 @@ export default function ProductDetailClient({ productId }: { productId: string }
         </section>
       )}
 
-      {/* Frequently Bought Together Section - Larger Cards */}
-      {complementaryProducts.length > 0 && (
-        <div className="mt-8 p-6 border border-gray-200 rounded-2xl bg-white shadow-sm">
-          <h3 className="text-base font-bold mb-6 text-gray-900">{t('product.alsoSoldWith')}</h3>
+      {/* Frequently Bought Together — like Amazon: every piece ticked, every piece opens its page */}
+      {complementaryProducts.length > 0 && (() => {
+        const together = complementaryProducts.slice(0, 3);
+        const rest = complementaryProducts.slice(3);
+        const pieces = [
+          { id: String(product.id), name: product.name, image: images[0], price: currentPrice, discounted: discountPct > 0, href: null as string | null },
+          ...together.map((p) => ({
+            id: String(p.id),
+            name: p.name,
+            image: p.image || "/product-placeholder.jpg",
+            price: Number(p.price) || 0,
+            discounted: (p.discount ?? 0) > 0,
+            href: productHref(p.id, generateSlug(tApi(p.name, lang)), "bundle"),
+          })),
+        ];
+        return (
+          <>
+            <div className="mt-8 p-5 sm:p-6 border border-gray-200 rounded-2xl bg-white shadow-sm">
+              <h3 className="text-base font-bold text-gray-900">{t('product.alsoSoldWith')}</h3>
+              <p className="text-xs text-gray-500 mt-1 mb-5">{t('extras.buyTogetherHint')}</p>
 
-          <div className="flex items-start gap-4 overflow-x-auto pb-4 scrollbar-hide">
-            {/* Main Product */}
-            <div className="flex-shrink-0 w-32 flex flex-col items-center gap-3">
-              <div className="relative w-32 h-32 bg-white rounded-xl overflow-hidden group">
-                <input
-                  type="checkbox"
-                  checked={selectedBoughtTogether.includes(String(product.id))}
-                  onChange={() => toggleBoughtTogether(String(product.id))}
-                  className="absolute top-2 end-2 z-10 w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer shadow-sm"
-                />
-                <div className="relative w-full h-full p-2">
-                  <Image src={images[0]} alt={tApi(product.name, lang)} fill className="object-contain" sizes="128px" />
+              <div className="flex flex-col lg:flex-row lg:items-center gap-6">
+                <div className="flex items-start gap-2 sm:gap-3 overflow-x-auto pb-2 scrollbar-hide flex-1">
+                  {pieces.map((piece, idx) => {
+                    const checked = selectedBoughtTogether.includes(piece.id);
+                    const img = (
+                      <div className={`relative w-24 h-24 sm:w-32 sm:h-32 bg-white rounded-xl overflow-hidden border transition-colors ${checked ? "border-gray-300" : "border-gray-100 opacity-50"}`}>
+                        <Image src={piece.image} alt={tApi(piece.name, lang)} fill className="object-contain p-2" sizes="128px" />
+                      </div>
+                    );
+                    return (
+                      <div key={piece.id} className="flex items-start gap-2 sm:gap-3 shrink-0">
+                        {idx > 0 && (
+                          <div className="flex items-center justify-center h-24 sm:h-32 text-gray-400">
+                            <PlusIcon className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="w-24 sm:w-32 flex flex-col gap-2">
+                          {piece.href ? (
+                            <Link href={piece.href} className="block hover:opacity-90 transition-opacity">{img}</Link>
+                          ) : (
+                            img
+                          )}
+                          <label className="flex items-start gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleBoughtTogether(piece.id)}
+                              className="mt-0.5 w-4 h-4 shrink-0 rounded border-gray-300 accent-black cursor-pointer"
+                            />
+                            <span className="text-[11px] leading-tight text-gray-900">
+                              {idx === 0 ? (
+                                <span className="font-bold">{t('extras.thisItem')}: </span>
+                              ) : null}
+                              {piece.href ? (
+                                <Link href={piece.href} className="line-clamp-2 hover:underline" onClick={(e) => e.stopPropagation()}>
+                                  {tApi(piece.name, lang)}
+                                </Link>
+                              ) : (
+                                <span className="line-clamp-2">{tApi(piece.name, lang)}</span>
+                              )}
+                            </span>
+                          </label>
+                          <p className={`text-xs font-black ps-5 ${piece.discounted ? "text-red-600" : "text-gray-900"}`}>{formatCurrency(piece.price)}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-              <div className="text-center w-full">
-                <p className="text-[11px] font-bold text-gray-900 leading-tight line-clamp-2 mb-1 h-7">{tApi(product.name, lang)}</p>
-                <p className={`text-xs font-black ${discountPct > 0 ? "text-red-600" : "text-gray-900"}`}>{formatCurrency(currentPrice)}</p>
+
+                <div className="lg:w-64 shrink-0 lg:border-s lg:ps-6 border-gray-100">
+                  <p className="text-sm text-gray-600">{t('product.completeTheLookTotal')}</p>
+                  <p className="text-xl font-black text-gray-900 mt-1 mb-3">{formatCurrency(calculateTotalBoughtTogether())}</p>
+                  <button
+                    onClick={handleAddBoughtTogether}
+                    disabled={selectedBoughtTogether.length === 0 || addingToCart}
+                    className="w-full bg-black text-white hover:bg-gray-900 h-12 rounded-xl font-bold text-sm transition-all disabled:opacity-50"
+                  >
+                    {t('product.buyTogether', { count: selectedBoughtTogether.length, price: formatCurrency(calculateTotalBoughtTogether()) })}
+                  </button>
+                </div>
               </div>
             </div>
 
-            {complementaryProducts.slice(0, 3).map((prod) => (
-              <div key={prod.id} className="flex items-start gap-3">
-                <div className="flex items-center justify-center h-32 text-gray-300">
-                  <PlusIcon className="w-4 h-4" />
-                </div>
-                <div className="flex-shrink-0 w-32 flex flex-col items-center gap-3">
-                  <div className="relative w-32 h-32 bg-white rounded-xl overflow-hidden group">
-                    <input
-                      type="checkbox"
-                      checked={selectedBoughtTogether.includes(String(prod.id))}
-                      onChange={() => toggleBoughtTogether(String(prod.id))}
-                      className="absolute top-2 end-2 z-10 w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer shadow-sm"
-                    />
-                    <div className="relative w-full h-full p-2">
-                      <Image src={prod.image} alt={tApi(prod.name, lang)} fill className="object-contain" sizes="128px" />
-                    </div>
-                  </div>
-                  <div className="text-center w-full">
-                    <p className="text-[11px] font-bold text-gray-900 leading-tight line-clamp-2 mb-1 h-7">{tApi(prod.name, lang)}</p>
-                    <p className={`text-xs font-black ${(prod.discount ?? 0) > 0 ? "text-red-600" : "text-gray-900"}`}>{formatCurrency(prod.price)}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 pt-6 border-t border-gray-100">
-            <button
-              onClick={handleAddBoughtTogether}
-              disabled={selectedBoughtTogether.length === 0 || addingToCart}
-              className="w-full bg-white text-black border border-black hover:bg-gray-50 h-12 rounded-xl font-bold text-base transition-all focus:ring-0 focus-visible:ring-0 shadow-sm"
-            >
-              {t('product.buyTogether', { count: selectedBoughtTogether.length, price: formatCurrency(calculateTotalBoughtTogether()) })}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ═══ Complementary Products ═══ */}
-      {complementaryProducts.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">{t('product.buyTogetherSaveTitle')}</h2>
-          <div className="flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-5 md:overflow-visible scrollbar-hide">
-            {complementaryProducts.map((prod) => (
-              <Link
-                key={prod.id}
-                href={productHref(prod.id, generateSlug(tApi(prod.name, lang)), "bundle")}
-                className="shrink-0 w-44 md:w-auto bg-transparent rounded-xl p-3 transition-shadow"
-              >
-                <div className="relative aspect-square rounded-lg overflow-hidden bg-white mb-2 p-2">
-                  <Image
-                    src={prod.image || "/pl1.jpg"}
-                    alt={tApi(prod.name, lang)}
-                    fill
-                    className="object-contain"
-                    sizes="176px"
-                  />
-                </div>
-                <p className="text-sm font-medium line-clamp-2 mb-1" style={{ color: "#212121" }}>
-                  {tApi(prod.name, lang)}
-                </p>
-                <div className="flex items-center gap-0.5 mb-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`h-3 w-3 ${i < Math.floor(prod.rating || 0) ? "text-yellow-400 fill-yellow-400" : "text-gray-200"}`}
+            {/* The row under it: other products, never the same ones again */}
+            {rest.length > 0 && (
+              <section className="mt-10">
+                <h2 className="text-xl font-bold text-gray-900 mb-4">{t('product.buyTogetherSaveTitle')}</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                  {rest.map((prod) => (
+                    <ProductCard
+                      key={prod.id}
+                      id={prod.id}
+                      name={prod.name}
+                      price={prod.price}
+                      originalPrice={prod.originalPrice}
+                      image={prod.image}
+                      discount={prod.discount}
+                      rating={prod.rating}
+                      reviewsCount={prod.reviewsCount}
+                      colors={prod.colors}
+                      source="bundle"
                     />
                   ))}
-                  <span className="text-xs text-gray-400 ms-1">({prod.reviewsCount || 0})</span>
                 </div>
-                {prod.colors && prod.colors.length > 0 && (
-                  <div className="flex items-center gap-1 mb-1">
-                    {prod.colors.slice(0, 5).map((color: any, i: number) => (
-                      <span
-                        key={`${color.name}-${i}`}
-                        title={color.name}
-                        className="w-3 h-3 rounded-full border border-gray-200 bg-cover bg-center shrink-0"
-                        style={color.code ? { backgroundColor: color.code } : { backgroundImage: `url(${color.image || "/pl1.jpg"})` }}
-                      />
-                    ))}
-                  </div>
-                )}
-                <div className="flex items-center justify-between">
-                  <span className={`text-sm font-bold ${(prod.discount ?? 0) > 0 ? "text-red-600" : "text-black"}`}>
-                    {formatCurrency(prod.price || 0)}
-                  </span>
-                  <span
-                    className="w-7 h-7 bg-black text-white rounded-full flex items-center justify-center text-lg leading-none hover:bg-gray-800 transition-colors"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    +
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+              </section>
+            )}
+          </>
+        );
+      })()}
 
       {/* ═══ Similar Products ═══ */}
       {relatedProducts.length > 0 && (
@@ -1541,6 +1526,18 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 reviewsCount={prod.reviewsCount}
                 source="similar"
               />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ═══ Recently viewed ═══ */}
+      {recentlyViewed.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">{t('extras.recentlyViewed')}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {recentlyViewed.map((prod) => (
+              <ProductCard key={prod.id} {...prod} />
             ))}
           </div>
         </section>

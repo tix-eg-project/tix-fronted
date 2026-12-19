@@ -150,7 +150,7 @@ export default function SharedCartsPanel({
 
                 <ul className="divide-y divide-gray-100">
                   {cart.items.map((item) => {
-                    const img = item.product.variant_item?.image || item.product.images?.[0] || "/pl1.jpg";
+                    const img = item.product.variant_item?.image || item.product.images?.[0] || "/product-placeholder.jpg";
                     const href = `/product/${item.product.id}/${generateSlug(item.product.name)}`;
                     const discounted = item.product.price_before > item.product.price_after;
                     return (

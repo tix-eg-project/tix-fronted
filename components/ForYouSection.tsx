@@ -7,7 +7,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { mapRecProduct, recList } from "@/utils/recommendations";
 import type { ProductCardProps } from "@/utils/Types/products";
 
-const LIMIT = 10;
+const LIMIT = 20;
 
 /**
  * «مقترح ليك» on the home page, from the AI model. A logged-in customer gets

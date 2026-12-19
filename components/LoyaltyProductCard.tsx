@@ -14,7 +14,7 @@ export default function LoyaltyProductCard({ id, name, images, points_price, aff
   const { state: authState } = useAuth();
   const { t, lang } = useLanguage();
   const productName = tApi(name, lang);
-  const image = images?.[0] || "/pl1.jpg";
+  const image = images?.[0] || "/product-placeholder.jpg";
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
