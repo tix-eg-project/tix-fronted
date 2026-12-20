@@ -86,6 +86,14 @@ const structuredData = {
       url: "https://tix-eg.com",
       logo: "https://tix-eg.com/logo.png",
       image: "https://tix-eg.com/logo.png",
+      // حسابات تيكس الرسمية على السوشيال — بتساعد جوجل والـAI يربطوها بالموقع
+      sameAs: [
+        "https://www.facebook.com/tix.eg.co",
+        "https://www.instagram.com/tix.egypt",
+        "https://www.tiktok.com/@tix.egypt.com",
+        "https://www.youtube.com/@Tix-eg",
+        "https://www.linkedin.com/company/tix-eg/",
+      ],
       description:
         "تيكس (tix) أفضل منصة تسوق إلكتروني في مصر لبيع الملابس والهدوم ومستحضرات التجميل والكوزمتكس والإلكترونيات والأجهزة المنزلية، بأسعار منافسة، توصيل سريع خلال 1-3 أيام، ودفع عند الاستلام، مع إمكانية الاستبدال والإرجاع خلال 14 يوم.",
       slogan: "أفضل منصة تسوق أونلاين في مصر",
