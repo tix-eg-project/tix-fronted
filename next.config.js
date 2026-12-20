@@ -1,9 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    // الصور تتحمّل مباشرة من السيرفر بدون معالجة على سيرفر Next.js
-    // (المعالجة كانت بتعمل 504 لأن جدار الحماية بيحجب طلبات السيرفر المتلاحقة)
-    unoptimized: true,
+    // الصور مش بتتعالج على سيرفر Next.js (كانت بتعمل 504 بسبب جدار الحماية).
+    // بدل كده lib/imageLoader.ts بيطلب نسخة مصغّرة WebP من wsrv.nl بمقاس الشاشة.
+    loader: 'custom',
+    loaderFile: './lib/imageLoader.ts',
     remotePatterns: [
       { protocol: 'https', hostname: 'admin.tix-eg.com' },
       { protocol: 'https', hostname: 'api.tix-eg.com' },
