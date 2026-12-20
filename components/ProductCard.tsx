@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Image from "next/image";
+import imageLoader from "@/lib/imageLoader";
 import Link from "next/link";
 import { Heart, ShoppingCart, Star } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -230,7 +231,7 @@ export default function ProductCard({
                   style={
                     color.code
                       ? { backgroundColor: color.code }
-                      : { backgroundImage: `url(${color.image || "/pl1.jpg"})` }
+                      : { backgroundImage: `url(${color.image ? imageLoader({ src: color.image, width: 64 }) : "/pl1.jpg"})` }
                   }
                 />
               ))}

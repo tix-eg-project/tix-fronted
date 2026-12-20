@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
+import imageLoader from "@/lib/imageLoader";
 import api from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -149,7 +150,8 @@ export default function HeroBanner({ initialBanners = null }: { initialBanners?:
                   aria-hidden="true"
                   className={`absolute inset-x-0 h-1/2 ${edge === "top" ? "top-0" : "bottom-0"}`}
                   style={{
-                    backgroundImage: `url(${JSON.stringify(banner.image)})`,
+                    // نسخة مصغّرة كفاية للحواف الممطوطة بدل الصورة الأصلية (688KB)
+                    backgroundImage: `url(${JSON.stringify(imageLoader({ src: banner.image ?? "", width: 640 }))})`,
                     backgroundSize: "100% 5000%",
                     backgroundPosition: edge,
                     backgroundRepeat: "no-repeat",
