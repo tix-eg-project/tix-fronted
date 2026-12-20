@@ -1,11 +1,11 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import api from "@/lib/api";
 import { formatCurrency, t as tApi } from "@/utils/helpers";
-import { Package, ArrowRight, ArrowLeft, RotateCcw, X, XCircle, Loader2 } from "lucide-react";
+import { Package, ArrowRight, ArrowLeft, RotateCcw, X, XCircle, Loader2, Star, Plus } from "lucide-react";
 import Link from "next/link";
 import { toast } from "react-toastify";
 import OrderTracker from "@/components/OrderTracker";
@@ -40,7 +40,9 @@ function ReturnModal({ item, orderId, onClose, onSuccess }: ReturnModalProps) {
   const [reasonText, setReasonText] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const maxQty = item.quantity || 1;
+  // What is left to return on this line, not what was bought: part of it may
+  // already be returned or asked for.
+  const maxQty = item.returnable_quantity || item.quantity || 1;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -173,6 +175,115 @@ function ReturnModal({ item, orderId, onClose, onSuccess }: ReturnModalProps) {
   );
 }
 
+interface ReviewModalProps {
+  item: any;
+  onClose: () => void;
+  onSaved: (review: { rating: number; comment: string | null }) => void;
+}
+
+/** A buyer rates what they bought from the order page (the order was delivered). */
+function ReviewModal({ item, onClose, onSaved }: ReviewModalProps) {
+  const { t, lang } = useLanguage();
+  const mine = item.my_review;
+  const [rating, setRating] = useState<number>(mine?.rating || 0);
+  const [hover, setHover] = useState(0);
+  const [comment, setComment] = useState<string>(mine?.comment || "");
+  const [image, setImage] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rating) { toast.error(t('product.yourRating')); return; }
+    setSubmitting(true);
+    try {
+      const form = new FormData();
+      form.append("rating", String(rating));
+      form.append("comment", comment.trim());
+      if (image) form.append("image", image);
+      await api.post(`/products/${item.product_id}/reviews`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      toast.success(t('product.reviewSaved'));
+      onSaved({ rating, comment: comment.trim() || null });
+      onClose();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || t('product.reviewSubmitFailed'));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
+      <div className="card p-5 max-w-md w-full shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold">{mine ? t('product.editYourReview') : t('extras.rateProduct')}</h3>
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-gray-100" aria-label={t('common.cancel')}>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 mb-4">
+          <Image
+            src={item.image || item.product?.image || "/product-placeholder.jpg"}
+            alt=""
+            width={48}
+            height={48}
+            className="rounded-lg object-cover w-12 h-12 bg-surface-2 shrink-0"
+          />
+          <p className="text-sm font-medium line-clamp-2">{tApi(item.name || item.product_name || item.product?.name, lang)}</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="text-xs text-gray-500 mb-1.5 block">{t('product.yourRating')}</label>
+            <div className="flex gap-1" dir="ltr">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onMouseEnter={() => setHover(n)}
+                  onMouseLeave={() => setHover(0)}
+                  onClick={() => setRating(n)}
+                  aria-label={`${n}`}
+                >
+                  <Star className={`w-8 h-8 transition-colors ${n <= (hover || rating) ? "fill-yellow-400 text-yellow-400" : "text-gray-200 fill-gray-200"}`} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder={t('product.reviewPlaceholder')}
+            maxLength={2000}
+            rows={3}
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm resize-none focus:outline-none focus:border-gray-400 transition-colors"
+          />
+
+          <div>
+            <label className="text-xs text-gray-500 mb-1.5 block">{t('product.attachImageOptional')}</label>
+            <label className="flex items-center gap-3 cursor-pointer w-fit px-4 py-2.5 border-2 border-dashed border-gray-200 rounded-xl hover:border-gray-400 transition-colors">
+              <Plus className="w-4 h-4 text-gray-400" />
+              <span className="text-sm text-gray-500">{image ? image.name : t('product.chooseImage')}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => setImage(e.target.files?.[0] || null)} />
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting || !rating}
+            className="w-full h-11 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {submitting ? t('product.submitting') : mine ? t('product.updateReview') : t('product.submitReview')}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { state: authState } = useAuth();
   const { t, lang, dir } = useLanguage();
@@ -180,6 +291,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [loading, setLoading] = useState(true);
   const [orderId, setOrderId] = useState("");
   const [returnItem, setReturnItem] = useState<any>(null);
+  const [reviewItem, setReviewItem] = useState<any>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
@@ -187,19 +299,31 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     params.then((p) => setOrderId(p.id));
   }, [params]);
 
+  const fetchOrder = useCallback(async () => {
+    if (!orderId) return;
+    try {
+      const res = await api.get(`/orders/${orderId}`);
+      if (res.data.status) setOrder(res.data.data);
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  }, [orderId]);
+
   useEffect(() => {
     if (!orderId || !authState.isAuthenticated) return;
-    async function fetchOrder() {
-      try {
-        const res = await api.get(`/orders/${orderId}`);
-        if (res.data.status) setOrder(res.data.data);
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    }
     fetchOrder();
-  }, [orderId, authState.isAuthenticated, lang]);
+  }, [orderId, authState.isAuthenticated, lang, fetchOrder]);
+
+  // Keeps the review on the line without reloading the order.
+  function rememberReview(itemId: number, review: { rating: number; comment: string | null }) {
+    setOrder((o: any) => o && ({
+      ...o,
+      items: (o.items || []).map((it: any) =>
+        (it.item_id ?? it.id) === itemId ? { ...it, my_review: { ...(it.my_review || {}), ...review } } : it
+      ),
+    }));
+  }
 
   async function handleCancelOrder() {
     if (cancelling) return;
@@ -295,9 +419,15 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                   className="rounded-lg object-cover w-12 h-12 bg-surface-2 shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {tApi(item.name || item.product_name || item.product?.name, lang)}
-                  </p>
+                  {item.product_id ? (
+                    <Link href={`/product/${item.product_id}`} className="text-sm font-medium truncate block hover:underline">
+                      {tApi(item.name || item.product_name || item.product?.name, lang)}
+                    </Link>
+                  ) : (
+                    <p className="text-sm font-medium truncate">
+                      {tApi(item.name || item.product_name || item.product?.name, lang)}
+                    </p>
+                  )}
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <span className="text-xs text-text-muted">{t('account.quantity')}: {item.quantity}</span>
                     {item.points_price != null ? (
@@ -315,6 +445,29 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       </span>
                     ) : null}
                   </div>
+                  {item.can_review && (
+                    <button
+                      type="button"
+                      onClick={() => setReviewItem(item)}
+                      className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-black"
+                    >
+                      {item.my_review ? (
+                        <>
+                          <span className="flex gap-0.5" dir="ltr">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <Star key={n} className={`w-3.5 h-3.5 ${n <= item.my_review.rating ? "fill-yellow-400 text-yellow-400" : "text-gray-200 fill-gray-200"}`} />
+                            ))}
+                          </span>
+                          <span className="underline">{t('product.editYourReview')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Star className="w-3.5 h-3.5 text-yellow-500" />
+                          <span className="underline">{t('extras.rateProduct')}</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-sm font-bold text-black">
@@ -343,7 +496,15 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           item={returnItem}
           orderId={orderId}
           onClose={() => setReturnItem(null)}
-          onSuccess={() => setReturnItem(null)}
+          onSuccess={() => { setReturnItem(null); fetchOrder(); }}
+        />
+      )}
+
+      {reviewItem && (
+        <ReviewModal
+          item={reviewItem}
+          onClose={() => setReviewItem(null)}
+          onSaved={(review) => rememberReview(reviewItem.item_id ?? reviewItem.id, review)}
         />
       )}
 

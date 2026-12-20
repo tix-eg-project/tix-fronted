@@ -15,7 +15,6 @@ import {
   X,
   ZoomIn,
   BadgeCheck,
-  ShieldCheck,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "@/lib/api";
@@ -575,7 +574,6 @@ export default function ProductDetailClient({ productId }: { productId: string }
   const avgRating = Number(reviewsData?.summary.average_rating ?? product.reviews?.average_rating ?? 0);
   const ratingDistribution = reviewsData?.summary.distribution ?? {};
   const reviewViewer = reviewsData?.viewer ?? null;
-  const loginHref = `/login?redirect=${encodeURIComponent(`/product/${productId}`)}`;
 
   const wishlisted = product.is_fav || isInWishlist(product.id);
 
@@ -831,8 +829,8 @@ export default function ProductDetailClient({ productId }: { productId: string }
           <div className="hidden lg:flex items-center gap-2 mt-2">
             <StarRating value={avgRating} />
             <span style={{ fontSize: 14, color: "#666" }}>
-              {avgRating > 0 ? `${avgRating.toFixed(1)} · ` : ""}
-              {(reviewCount ?? 0).toLocaleString("en-US")} {t('product.reviewsCount')}
+              {avgRating > 0 ? `${avgRating.toFixed(1)} ` : ""}
+              ({(reviewCount ?? 0).toLocaleString("en-US")} {t('product.reviewsCount')})
             </span>
           </div>
 
@@ -1161,12 +1159,6 @@ export default function ProductDetailClient({ productId }: { productId: string }
             {/* Column B: Reviews + FAQ */}
             <div className="lg:ps-8">
             <Accordion title={`${t('product.reviews')} ${reviewCount > 0 ? `(${reviewCount})` : ""}`} defaultOpen={reviewCount > 0}>
-              {/* Only buyers review here, like Amazon - said up front, since it is what makes the stars worth reading */}
-              <p className="flex items-center gap-1.5 text-xs text-gray-500 mb-4">
-                <BadgeCheck className="w-4 h-4 text-green-600 shrink-0" />
-                {t('product.reviewsFromBuyersOnly')}
-              </p>
-
               {/* Rating Summary - over every review, not just the page loaded */}
               {reviewCount > 0 && (
                 <div className="flex flex-col sm:flex-row gap-6 p-5 bg-gray-50 rounded-2xl mb-6">
@@ -1261,9 +1253,10 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 </div>
               )}
 
-              {/* Review Form - only for a customer whose order for this product was delivered */}
+              {/* Review Form - only for a customer whose order for this product was delivered.
+                  Everyone else sees no form and no explanation: buyers review from their order page. */}
+              {reviewViewer?.can_review && (
               <div className="border-t border-gray-100 pt-5 mt-2">
-                {reviewViewer?.can_review ? (
                   <>
                   <h4 className="text-sm font-bold text-gray-800 mb-4">
                     {reviewViewer.my_review ? t('product.editYourReview') : t('product.addYourReview')}
@@ -1312,25 +1305,8 @@ export default function ProductDetailClient({ productId }: { productId: string }
                     </button>
                   </form>
                   </>
-                ) : (
-                  <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl">
-                    <ShieldCheck className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                    <div className="text-sm text-gray-600 space-y-1">
-                      <p className="font-semibold text-gray-800">{t('product.whoCanReviewTitle')}</p>
-                      {reviewViewer?.reason === 'not_delivered_yet' ? (
-                        <p>{t('product.reviewAfterDelivery')}</p>
-                      ) : !authState.isAuthenticated || reviewViewer?.reason === 'login_required' ? (
-                        <p>
-                          {t('product.reviewBuyersOnly')}{" "}
-                          <Link href={loginHref} className="font-semibold text-gray-900 hover:underline">{t('product.reviewLoginIfBought')}</Link>
-                        </p>
-                      ) : (
-                        <p>{t('product.reviewBuyersOnly')}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
+              )}
             </Accordion>
 
             {/* FAQ */}

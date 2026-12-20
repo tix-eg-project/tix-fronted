@@ -2,6 +2,8 @@
 // tracking truck, voice search, best sellers, guest cart, policies.
 const extras = {
   ar: {
+    // Reviews from the order page in the account
+    rateProduct: "قيّم المنتج",
     // Delivery promise (like noon)
     orderWithin: "اطلب خلال",
     deliveredOn: "ويوصلك يوم",
@@ -102,6 +104,7 @@ const extras = {
     contactUs: "تواصل معانا",
   },
   en: {
+    rateProduct: "Rate this product",
     orderWithin: "Order within",
     deliveredOn: "and get it on",
     deliveredBetween: "and get it between",
