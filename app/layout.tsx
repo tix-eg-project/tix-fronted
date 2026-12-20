@@ -153,8 +153,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         {/* تسريع الاتصال بسيرفر الـAPI والصور — بيبدأ DNS/TCP/TLS بدري بدل ما يستنى أول طلب فعلي */}
         <link rel="preconnect" href={API_BASE_URL} crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://wsrv.nl" />
         <link rel="preconnect" href="https://cdn.tix-eg.com" />
         <link rel="dns-prefetch" href={API_BASE_URL} />
+        {/* أمان: لو خدمة تصغير الصور (wsrv.nl) ماردّتش، نرجع للصورة الأصلية من cdn تلقائيًا */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.fb)return;var s=t.currentSrc||t.src||"";if(s.indexOf("wsrv.nl/")<0)return;try{var u=new URL(s).searchParams.get("url");if(!u)return;t.dataset.fb="1";t.removeAttribute("srcset");t.removeAttribute("sizes");t.src=u;}catch(_){}},true);`,
+          }}
+        />
         {/* بيانات منظّمة لمحركات البحث والـ AI */}
         <script
           type="application/ld+json"
