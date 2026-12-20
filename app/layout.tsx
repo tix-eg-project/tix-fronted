@@ -152,7 +152,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} dir={dir} suppressHydrationWarning>
       <head>
         {/* تسريع الاتصال بسيرفر الـAPI والصور — بيبدأ DNS/TCP/TLS بدري بدل ما يستنى أول طلب فعلي */}
-        <link rel="preconnect" href={API_BASE_URL} />
+        <link rel="preconnect" href={API_BASE_URL} crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://cdn.tix-eg.com" />
         <link rel="dns-prefetch" href={API_BASE_URL} />
         {/* بيانات منظّمة لمحركات البحث والـ AI */}
         <script
