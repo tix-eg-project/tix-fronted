@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import dynamic from "next/dynamic";
 import HeroBanner, { type Banner } from "@/components/HeroBanner";
 import FlashDeals from "@/components/FlashDeals";
 import OffersSection, { type Offer } from "@/components/OffersSection";
@@ -9,10 +8,6 @@ import ProductCard from "@/components/ProductCard";
 import ShopByCategory from "@/components/ShopByCategory";
 import ForYouSection from "@/components/ForYouSection";
 
-// Below-the-fold section — split into its own chunk instead of the
-// homepage's main bundle, since it's rendered last and not needed
-// for the initial view.
-const Features = dynamic(() => import("@/components/Features"));
 import Link from "next/link";
 import type { CategoryNavItem } from "@/utils/Types/navigation";
 import type { ProductCardProps } from "@/utils/Types/products";
@@ -264,7 +259,6 @@ export default async function HomePage() {
           </section>
         ))}
 
-      <Features />
     </div>
   );
 }
