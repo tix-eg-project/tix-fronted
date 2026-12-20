@@ -75,16 +75,16 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold mb-4">{t('footer.followUs')}</h4>
             <div className="flex gap-4">
-              <a href="#" className="hover:text-[#22c55e] transition-colors">
+              <a href="#" aria-label="Facebook" title="Facebook" className="hover:text-[#22c55e] transition-colors">
                 <Facebook className="h-5 w-5" />
               </a>
-              <a href="#" className="hover:text-[#1d9bf0] transition-colors">
+              <a href="#" aria-label="Twitter" title="Twitter" className="hover:text-[#1d9bf0] transition-colors">
                 <Twitter className="h-5 w-5" />
               </a>
-              <a href="#" className="hover:text-[#e1306c] transition-colors">
+              <a href="#" aria-label="Instagram" title="Instagram" className="hover:text-[#e1306c] transition-colors">
                 <Instagram className="h-5 w-5" />
               </a>
-              <a href="#" className="hover:text-[#ff0000] transition-colors">
+              <a href="#" aria-label="YouTube" title="YouTube" className="hover:text-[#ff0000] transition-colors">
                 <Youtube className="h-5 w-5" />
               </a>
             </div>

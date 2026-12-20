@@ -128,6 +128,7 @@ export default function Header() {
               />
               <button
                 onClick={handleSearchAll}
+                aria-label={t('common.search')}
                 className="absolute end-0 top-0 h-full px-3 flex items-center hover:text-black text-gray-600 transition-colors"
               >
                 <Search className="h-4 w-4" />
@@ -171,6 +172,8 @@ export default function Header() {
               <div ref={userMenuRef} className="relative">
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  aria-label={t('header.myAccount')}
+                  aria-expanded={userMenuOpen}
                   className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   {authState.user?.image_url || authState.user?.image ? (
@@ -241,11 +244,11 @@ export default function Header() {
                 )}
               </div>
             ) : (
-              <Link href="/login">
-                <Button variant="ghost" size="icon" className="text-black hover:bg-gray-100">
+              <Button asChild variant="ghost" size="icon" className="text-black hover:bg-gray-100">
+                <Link href="/login" aria-label={t('header.login')} title={t('header.login')}>
                   <User className="h-5 w-5" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
             {authState.isAuthenticated && loyaltySummary?.is_active !== false && (
               <Link
@@ -275,29 +278,29 @@ export default function Header() {
             )}
             {/* Customer chat: only once /chat/config answered (customers, not vendors). */}
             {authState.isAuthenticated && chatConfig && (
-              <Link href="/chat" aria-label={t('chat.chatNav')} title={t('chat.chatNav')}>
-                <Button variant="ghost" size="icon" className="text-black hover:bg-gray-100 relative">
+              <Button asChild variant="ghost" size="icon" className="text-black hover:bg-gray-100 relative">
+                <Link href="/chat" aria-label={t('chat.chatNav')} title={t('chat.chatNav')}>
                   <MessageCircle className="h-5 w-5" />
                   {chatBadge > 0 && (
                     <span className="absolute -top-1 -end-1 bg-red-600 text-white text-[10px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center">
                       {chatBadge > 99 ? '99+' : chatBadge}
                     </span>
                   )}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
-            <Link href="/wishlist">
-              <Button variant="ghost" size="icon" className="text-black hover:bg-gray-100 relative">
+            <Button asChild variant="ghost" size="icon" className="text-black hover:bg-gray-100 relative">
+              <Link href="/wishlist" aria-label={t('account.wishlist')} title={t('account.wishlist')}>
                 <Heart className="h-5 w-5" />
                 {wishlistItems.length > 0 && (
                   <span className="absolute -top-1 -end-1 bg-red-600 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
                     {wishlistItems.length > 99 ? '99+' : wishlistItems.length}
                   </span>
                 )}
-              </Button>
-            </Link>
-            <Link href="/cart">
-              <Button variant="ghost" size="icon" className="text-black hover:bg-gray-100 relative">
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="icon" className="text-black hover:bg-gray-100 relative">
+              <Link href="/cart" aria-label={t('checkout.stepCart')} title={t('checkout.stepCart')}>
                 <ShoppingCart className="h-5 w-5" />
                 {cartState.count > 0 && (
                   <span className="absolute -top-1 -end-1 bg-red-600 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
@@ -313,8 +316,8 @@ export default function Header() {
                     <Gift className="h-2.5 w-2.5" />
                   </span>
                 )}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <LanguageSwitcher />
           </div>
         </div>
@@ -332,6 +335,7 @@ export default function Header() {
             />
             <button
               onClick={handleSearchAll}
+              aria-label={t('common.search')}
               className="absolute end-0 top-0 h-full px-3 flex items-center text-gray-500 hover:text-black transition-colors"
             >
               <Search className="h-4 w-4" />

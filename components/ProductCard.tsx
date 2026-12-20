@@ -197,6 +197,8 @@ export default function ProductCard({
           )}
           <button
             onClick={handleToggleWishlist}
+            aria-label={wishlisted ? t("product.inWishlist") : t("product.addToWishlist")}
+            aria-pressed={wishlisted}
             className="absolute top-2 end-2 p-1 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-colors z-10 shadow-sm"
           >
             <Heart className={`w-3.5 h-3.5 ${wishlisted ? "fill-red-600 text-red-600" : "text-red-600"}`} />
