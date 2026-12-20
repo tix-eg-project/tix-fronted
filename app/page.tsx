@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import dynamic from "next/dynamic";
-import HeroBanner from "@/components/HeroBanner";
+import HeroBanner, { type Banner } from "@/components/HeroBanner";
 import FlashDeals from "@/components/FlashDeals";
-import OffersSection from "@/components/OffersSection";
+import OffersSection, { type Offer } from "@/components/OffersSection";
 import LatestProducts from "@/components/LatestProducts";
 import ProductCard from "@/components/ProductCard";
 import ShopByCategory from "@/components/ShopByCategory";
@@ -78,11 +78,137 @@ async function fetchCategories(lang: string = "ar"): Promise<CategoryNavItem[]> 
   }
 }
 
+// مقاس صورة البانر (عرض ÷ ارتفاع) من أول بايتات الملف بس، من غير تحميل الصورة كلها.
+// بيتحفظ في الذاكرة عشان كل زيارة ماتطلبوش تاني.
+const bannerRatioCache = new Map<string, number>();
+
+function readImageSize(b: Uint8Array): { w: number; h: number } | null {
+  const u16be = (i: number) => (b[i] << 8) | b[i + 1];
+  const u16le = (i: number) => b[i] | (b[i + 1] << 8);
+  // PNG
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b.length >= 24) {
+    const w = ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]) >>> 0;
+    const h = ((b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]) >>> 0;
+    return { w, h };
+  }
+  // JPEG: ندوّر على أول SOF
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const marker = b[i + 1];
+      if (marker === 0xff) { i++; continue; }
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) { i += 2; continue; }
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return { h: u16be(i + 5), w: u16be(i + 7) };
+      }
+      i += 2 + u16be(i + 2);
+    }
+    return null;
+  }
+  // WebP
+  if (b.length >= 30 && String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP") {
+    const chunk = String.fromCharCode(...b.slice(12, 16));
+    if (chunk === "VP8X") return { w: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)), h: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)) };
+    if (chunk === "VP8 ") return { w: u16le(26) & 0x3fff, h: u16le(28) & 0x3fff };
+    if (chunk === "VP8L") {
+      const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
+      return { w: 1 + (bits & 0x3fff), h: 1 + ((bits >> 14) & 0x3fff) };
+    }
+  }
+  return null;
+}
+
+async function getBannerRatio(url: string): Promise<number | undefined> {
+  const cached = bannerRatioCache.get(url);
+  if (cached) return cached;
+  try {
+    const res = await fetch(url, {
+      cache: "no-store",
+      headers: { Range: "bytes=0-65535" },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) return undefined;
+    const size = readImageSize(new Uint8Array(await res.arrayBuffer()));
+    if (!size || !size.w || !size.h) return undefined;
+    const ratio = size.w / size.h;
+    bannerRatioCache.set(url, ratio);
+    return ratio;
+  } catch {
+    return undefined;
+  }
+}
+
+// البانرات بتتجاب من السيرفر عشان صورة البانر تبقى في الـHTML من أول لحظة (أسرع LCP وبدون قفز).
+// null = فشل الطلب (المتصفح هيجرب تاني)، [] = مفيش بانرات.
+async function fetchBanners(lang: string = "ar"): Promise<Banner[] | null> {
+  try {
+    const res = await fetch(`${API_URL}/api/banners`, {
+      cache: "no-store",
+      headers: { "Accept-Language": lang, lang, Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const data = json?.data || json;
+    if (!Array.isArray(data)) return null;
+    const banners: Banner[] = data
+      .filter((b: any) => b.title && b.title.trim().length > 0)
+      .map((b: any) => ({
+        id: b.id,
+        title: b.title || "",
+        subtitle: b.description || b.subtitle || "",
+        image: b.image || undefined,
+      }));
+    return Promise.all(
+      banners.map(async (b) => (b.image ? { ...b, ratio: await getBannerRatio(b.image) } : b)),
+    );
+  } catch {
+    return null;
+  }
+}
+
+// العروض وعرض الفلاش من السيرفر، عشان أقسامهم تظهر بشكلها النهائي من أول لحظة.
+// undefined = الطلب فشل (المكوّن هيجرب من المتصفح).
+async function fetchOffers(lang: string = "ar"): Promise<Offer[] | undefined> {
+  try {
+    const res = await fetch(`${API_URL}/api/offers`, {
+      cache: "no-store",
+      headers: { "Accept-Language": lang, lang, Accept: "application/json" },
+    });
+    if (!res.ok) return undefined;
+    const json = await res.json();
+    if (!json?.status) return undefined;
+    const raw = json.data;
+    return Array.isArray(raw) ? raw : raw?.data || [];
+  } catch {
+    return undefined;
+  }
+}
+
+async function fetchFlashSale(lang: string = "ar"): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}/api/flash-sale`, {
+      cache: "no-store",
+      headers: { "Accept-Language": lang, lang, Accept: "application/json" },
+    });
+    if (!res.ok) return undefined;
+    const json = await res.json();
+    return json?.status ? json.data ?? null : null;
+  } catch {
+    return undefined;
+  }
+}
+
 export default async function HomePage() {
   const cookieStore = await cookies();
   const lang = cookieStore.get("lang")?.value === "en" ? "en" : "ar";
 
-  const categories = await fetchCategories(lang);
+  const [categories, banners, offers, flashOffer] = await Promise.all([
+    fetchCategories(lang),
+    fetchBanners(lang),
+    fetchOffers(lang),
+    fetchFlashSale(lang),
+  ]);
 
   // Fetch products for each category showcase
   const categoryShowcases = await Promise.all(
@@ -96,13 +222,13 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen bg-white">
       {/* 1) Hero */}
-      <HeroBanner />
+      <HeroBanner initialBanners={banners} />
 
       {/* 2) Flash Deals */}
-      <FlashDeals />
+      <FlashDeals initialOffer={flashOffer} />
 
       {/* 3) Offers */}
-      <OffersSection />
+      <OffersSection initialOffers={offers} />
 
       {/* 3.5) Shop by Category — circular icons */}
       <ShopByCategory categories={categories} />
