@@ -36,7 +36,7 @@ export default function LoyaltyProductCard({ id, name, images, points_price, aff
     <Link href={`/product/${id}/${generateSlug(productName)}`} className="block h-full">
       <div className={`card overflow-hidden h-full flex flex-col ${!affordable ? "opacity-60" : ""}`}>
         <div className="relative aspect-square bg-surface-2">
-          <Image src={image} alt={productName} fill className="object-contain p-2" sizes="25vw" />
+          <Image src={image} alt={productName} fill className="object-contain p-2" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
         </div>
         <div className="p-3 flex flex-col flex-1">
           <h3 className="text-sm font-medium line-clamp-2 mb-2 flex-1">{productName}</h3>

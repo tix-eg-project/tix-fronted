@@ -127,7 +127,7 @@ export default function ProductCard({
                   alt={`${productName} - ${selectedColor.name}`}
                   fill
                   className="object-contain"
-                  sizes="25vw"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 />
               </div>
             </div>
@@ -148,7 +148,7 @@ export default function ProductCard({
                         opacity: i === activeIndex ? 1 : 0,
                         transition: `opacity ${FADE_MS}ms ease-in-out`,
                       }}
-                      sizes="25vw"
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     />
                   ))}
                 </div>
