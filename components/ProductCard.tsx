@@ -243,10 +243,10 @@ export default function ProductCard({
             </div>
           )}
           <div className="mt-auto">
-            <div className="flex items-center gap-2 mb-2.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-2.5">
               <span className={`font-bold text-base sm:text-lg ${discountPct > 0 ? "text-red-600" : "text-black"}`}>{formatCurrency(price)}</span>
               {originalPrice && originalPrice > price && (
-                <span className="line-through text-xs text-gray-400">{formatCurrency(originalPrice)}</span>
+                <span className="line-through decoration-red-500 decoration-2 text-sm font-semibold text-gray-600">{formatCurrency(originalPrice)}</span>
               )}
             </div>
             <Button
