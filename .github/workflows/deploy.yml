@@ -23,6 +23,7 @@ jobs:
             cd /var/www/tix-fronted
             git fetch origin main
             git reset --hard origin/main
+            bash scripts/sync-robots.sh || true
             npm install
             npm run build
             pm2 restart tix-frontend

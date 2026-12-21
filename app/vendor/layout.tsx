@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-// صفحات المتاجر للعملاء مش لنتايج البحث: مفتوحة للزحف علشان جوجل يقرا الـ noindex.
+// صفحات المتاجر للعملاء مش لنتايج البحث (ومقفولة كمان في robots.txt).
 export const metadata: Metadata = {
   title: { absolute: "متجر على تيكس Tix" },
   robots: { index: false, follow: true },
