@@ -857,7 +857,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
               {/* Original Price + Discount */}
               {originalPrice > currentPrice && (
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xl font-semibold text-gray-600 line-through decoration-red-500 decoration-2">
+                  <span className="text-xl font-semibold text-gray-600 price-old">
                     {(originalPrice ?? 0).toLocaleString("en-US")} {t('common.egp')}
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-sm font-bold bg-red-100 text-red-700">
