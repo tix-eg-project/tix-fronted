@@ -10,8 +10,6 @@
 - [كل المنتجات | All products](https://tix-eg.com/products): تصفح وبحث في كل المنتجات
 - [العروض | Offers](https://tix-eg.com/offers): الخصومات والعروض الحالية
 - [مسابقة النقاط | Points competition](https://tix-eg.com/competition): برنامج نقاط الولاء
-- [من نحن | About us](https://tix-eg.com/about)
-- [تواصل معنا | Contact us](https://tix-eg.com/contact)
 
 ## الأقسام | Categories
 
