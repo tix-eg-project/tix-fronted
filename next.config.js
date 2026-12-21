@@ -18,6 +18,11 @@ const nextConfig = {
 
   async headers() {
     return [
+      // صور وملفات public الثابتة: كاش أسبوع بدل max-age=0
+      {
+        source: '/:file(logo\\.png|logo\\.svg|og\\.png|pl1\\.jpg|pl2\\.jpg|placeholder\\.svg|manifest\\.json)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+      },
       {
         source: '/(.*)',
         headers: [
