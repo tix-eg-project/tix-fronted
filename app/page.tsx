@@ -11,9 +11,10 @@ import ForYouSection from "@/components/ForYouSection";
 import Link from "next/link";
 import type { CategoryNavItem } from "@/utils/Types/navigation";
 import type { ProductCardProps } from "@/utils/Types/products";
-import { getProductImage, t as tApi } from "@/utils/helpers";
+import { generateSlug, getProductImage, t as tApi } from "@/utils/helpers";
 import { catalogHref } from "@/lib/catalogPath";
-import { pageMeta } from "@/lib/seo";
+import { jsonLd, pageMeta, SITE_URL } from "@/lib/seo";
+import productSlugs from "@/lib/product-slug-map.json";
 
 export const metadata: Metadata = pageMeta({
   path: "/",
@@ -220,8 +221,29 @@ export default async function HomePage() {
     })),
   );
 
+  // قايمة بالمنتجات اللي ظاهرة في الصفحة، علشان جوجل والذكاء الاصطناعي يعرفوا إن الرئيسية فيها منتجات
+  const listed = categoryShowcases.flatMap((c) => c.products);
+  const itemList = listed.length > 0 && {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: lang === "en" ? "Featured products at Tix" : "منتجات مختارة من تيكس",
+    numberOfItems: listed.length,
+    itemListElement: listed.map((p, i) => {
+      // الرابط العربي الأساسي (اللي في خريطة الموقع) حتى لو الصفحة معروضة بالإنجليزي
+      const slug = (productSlugs as Record<string, string>)[p.id] ?? (lang === "ar" ? generateSlug(tApi(p.name, lang)) : "");
+      return {
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${SITE_URL}/product/${p.id}${slug ? `/${slug}` : ""}`,
+      };
+    }),
+  };
+
   return (
     <div className="min-h-screen bg-white">
+      {itemList && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(itemList) }} />
+      )}
       {/* العنوان الرئيسي للصفحة (H1) — لجوجل وقارئات الشاشة */}
       <h1 className="sr-only">
         {lang === "en" ? "Tix — Online Shopping in Egypt" : "تيكس Tix — منصة تسوق أونلاين في مصر"}

@@ -187,6 +187,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             __html: `(function(){function r(){try{var k="tix_reload",n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<60000)return;sessionStorage.setItem(k,n);location.reload()}catch(_){}}addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&(t.src||"").indexOf("/_next/static/")>0)r()},true);addEventListener("unhandledrejection",function(e){var x=e.reason;if(x&&x.name==="ChunkLoadError")r()})})();`,
           }}
         />
+        {/* ملف كل المنتجات بأسعارها (RSS)، لـ Google Merchant Center وأدوات الذكاء الاصطناعي */}
+        <link rel="alternate" type="application/rss+xml" title="تيكس Tix - منتجات" href="/feed.xml" />
         {/* بيانات منظّمة لمحركات البحث والـ AI */}
         <script
           type="application/ld+json"
