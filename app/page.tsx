@@ -7,6 +7,7 @@ import LatestProducts from "@/components/LatestProducts";
 import ProductCard from "@/components/ProductCard";
 import ShopByCategory from "@/components/ShopByCategory";
 import ForYouSection from "@/components/ForYouSection";
+import HomeFaq from "@/components/HomeFaq";
 
 import Link from "next/link";
 import type { CategoryNavItem } from "@/utils/Types/navigation";
@@ -14,8 +15,9 @@ import type { ProductCardProps } from "@/utils/Types/products";
 import { getProductImage, t as tApi } from "@/utils/helpers";
 
 export const metadata: Metadata = {
-  title: "TIX - تسوق أفضل المنتجات بأفضل الأسعار",
-  description: "منصة TIX للتجارة الإلكترونية في مصر - ملابس، إلكترونيات، مستحضرات تجميل",
+  title: "تيكس Tix | تسوق أونلاين في مصر - ملابس وإلكترونيات وتجميل",
+  description:
+    "تيكس Tix منصة تسوق أونلاين في مصر: ملابس، مستحضرات تجميل، إلكترونيات وأجهزة منزلية بأسعار منافسة. توصيل لكل المحافظات خلال 1-3 أيام ودفع عند الاستلام.",
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://admin.tix-eg.com";
@@ -54,8 +56,9 @@ async function fetchCategoryProducts(
 
 async function fetchCategories(lang: string = "ar"): Promise<CategoryNavItem[]> {
   try {
+    // الأقسام نادرًا ما بتتغير: نحفظها 5 دقايق بدل ما نسأل الـAPI في كل زيارة (رد أسرع للصفحة).
     const res = await fetch(`${API_URL}/api/categories`, {
-      cache: "no-store",
+      next: { revalidate: 300 },
       headers: { "Accept-Language": lang, lang, Accept: "application/json" },
     });
     if (!res.ok) return [];
@@ -138,8 +141,9 @@ async function getBannerRatio(url: string): Promise<number | undefined> {
 // null = فشل الطلب (المتصفح هيجرب تاني)، [] = مفيش بانرات.
 async function fetchBanners(lang: string = "ar"): Promise<Banner[] | null> {
   try {
+    // البانرات كمان بتتحفظ 5 دقايق (أي تعديل من لوحة التحكم يظهر خلال 5 دقايق بالكتير).
     const res = await fetch(`${API_URL}/api/banners`, {
-      cache: "no-store",
+      next: { revalidate: 300 },
       headers: { "Accept-Language": lang, lang, Accept: "application/json" },
     });
     if (!res.ok) return null;
@@ -216,6 +220,11 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-white">
+      {/* العنوان الرئيسي للصفحة (H1) — لجوجل وقارئات الشاشة */}
+      <h1 className="sr-only">
+        {lang === "en" ? "Tix — Online Shopping in Egypt" : "تيكس Tix — منصة تسوق أونلاين في مصر"}
+      </h1>
+
       {/* 1) Hero */}
       <HeroBanner initialBanners={banners} />
 
@@ -259,6 +268,8 @@ export default async function HomePage() {
           </section>
         ))}
 
+      {/* 6) عن تيكس + الأسئلة الشائعة */}
+      <HomeFaq lang={lang} />
     </div>
   );
 }

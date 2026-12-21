@@ -53,11 +53,13 @@ export const metadata: Metadata = {
     siteName: "تيكس tix",
     locale: "ar_EG",
     type: "website",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "تيكس Tix" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "تيكس tix | أفضل منصة تسوق أونلاين في مصر",
     description: "أفضل منصة لبيع الملابس ومستحضرات التجميل والإلكترونيات في مصر",
+    images: ["/og.png"],
   },
   icons: {
     icon: [
@@ -79,7 +81,7 @@ const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "OnlineStore",
+      "@type": ["OnlineStore", "Organization"],
       "@id": "https://tix-eg.com/#store",
       name: "تيكس",
       alternateName: ["tix", "Tix", "TIX", "تكس", "منصة تيكس", "موقع تيكس", "شركة تيكس", "شركه تيكس", "تيكس مصر", "موقع تيكس مصر", "تيكس الشرقية", "تيكس الزقازيق", "tix egypt"],
