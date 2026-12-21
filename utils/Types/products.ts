@@ -21,6 +21,8 @@ export interface ProductCardProps {
   isFlashDeal?: boolean;
   offerId?: number | string;
   colors?: ProductColor[];
+  /** أول كروت في صفحة القسم: صورتها ظاهرة من غير سكرول، فبتتحمل على طول */
+  eager?: boolean;
   /** Set on recommendation cards: the link carries it as ?ref= so the click is counted. */
   source?: RecSource;
 }

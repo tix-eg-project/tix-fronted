@@ -51,32 +51,32 @@ export function LanguageProvider({
   const [lang, setLangState] = useState<Lang>(initialLang);
   const router = useRouter();
 
-  // Restore persisted preference on mount (covers cases where the cookie
-  // wasn't readable server-side yet but localStorage has it, e.g. first client render)
-  useEffect(() => {
-    const stored = typeof window !== "undefined" ? (localStorage.getItem("tix_lang") as Lang | null) : null;
-    if (stored && stored !== lang && (stored === "ar" || stored === "en")) {
-      setLangState(stored);
-      applyDomLang(stored);
-    } else {
-      applyDomLang(lang);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const setLang = useCallback(
     (next: Lang) => {
       setLangState(next);
       applyDomLang(next);
       if (typeof window !== "undefined") localStorage.setItem("tix_lang", next);
       setCookie("lang", next, COOKIE_OPTIONS);
-      // Re-render Server Components (e.g. the home page, about/contact, product
+      // Re-render Server Components (e.g. the home page, categories, product
       // metadata) with the new `lang` cookie — without this they'd keep showing
       // whatever language was active on the last full page load.
       router.refresh();
     },
     [router],
   );
+
+  // Restore persisted preference on mount (covers cases where the cookie
+  // wasn't readable server-side yet but localStorage has it, e.g. first client render)
+  useEffect(() => {
+    const stored = typeof window !== "undefined" ? (localStorage.getItem("tix_lang") as Lang | null) : null;
+    if (stored && stored !== lang && (stored === "ar" || stored === "en")) {
+      // بيظبط الكوكي كمان، علشان السيرفر والمتصفح يبقوا على نفس اللغة
+      setLang(stored);
+    } else {
+      applyDomLang(lang);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const toggleLang = useCallback(() => {
     setLang(lang === "ar" ? "en" : "ar");

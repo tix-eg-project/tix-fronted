@@ -22,7 +22,7 @@ function extractName(name) {
 
 async function fetchPage(page) {
   const res = await fetch(`${API_URL}/api/products?per_page=${PER_PAGE}&page=${page}`, {
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', lang: 'ar', 'Accept-Language': 'ar' },
   })
   if (!res.ok) throw new Error(`List fetch failed (page ${page}): ${res.status}`)
   return res.json()
@@ -56,9 +56,57 @@ async function generateSlugMap() {
   fs.mkdirSync(path.dirname(outPath), { recursive: true })
   fs.writeFileSync(outPath, JSON.stringify(slugMap, null, 2))
   console.log(`Slug map generated: ${Object.keys(slugMap).length} products → lib/product-slug-map.json`)
+  return products
 }
 
-generateSlugMap().catch((e) => {
-  console.error('Failed to generate slug map:', e.message)
+async function fetchList(endpoint) {
+  const res = await fetch(`${API_URL}/api/${endpoint}`, { headers: { Accept: 'application/json', lang: 'ar', 'Accept-Language': 'ar' } })
+  if (!res.ok) throw new Error(`${endpoint}: ${res.status}`)
+  const json = await res.json()
+  if (!Array.isArray(json.data) || json.data.length === 0) throw new Error(`${endpoint}: empty`)
+  return json.data
+}
+
+// روابط الأقسام + عدد منتجات كل قسم وبراند، علشان الـ middleware (التحويل للرابط الكامل)
+// وخريطة الموقع (الأقسام اللي فيها منتجات بس).
+async function generateCatalogMap(products) {
+  const [categories, subcategories, brands] = await Promise.all([
+    fetchList('categories'),
+    fetchList('subcategories'),
+    fetchList('brands'),
+  ])
+  const slugs = { category: {}, subcategory: {}, subsubcategory: {} }
+  const counts = { category: {}, subcategory: {}, subsubcategory: {}, brand: {} }
+  const bump = (kind, id) => { if (id != null) counts[kind][id] = (counts[kind][id] || 0) + 1 }
+
+  // قايمة المنتجات بترجع اسم القسم الرئيسي والفرعي، مش الرقم
+  const categoryId = {}
+  const subcategoryId = {}
+  const brandId = {}
+  for (const c of categories) {
+    slugs.category[c.id] = generateSlug(extractName(c.name))
+    categoryId[extractName(c.name)] = c.id
+  }
+  for (const s of subcategories) {
+    slugs.subcategory[s.id] = generateSlug(extractName(s.name))
+    subcategoryId[`${s.category_id}|${extractName(s.name)}`] = s.id
+    for (const x of s.subsubcategories || []) slugs.subsubcategory[x.id] = generateSlug(extractName(x.name))
+  }
+  for (const b of brands) brandId[extractName(b.name)] = b.id
+
+  for (const p of products) {
+    const cat = categoryId[extractName(p.category)]
+    bump('category', cat)
+    bump('subcategory', subcategoryId[`${cat}|${extractName(p.subcategory)}`])
+    for (const x of p.subsubcategories || []) bump('subsubcategory', x.id)
+    bump('brand', brandId[extractName(p.brand && p.brand.name ? p.brand.name : p.brand)])
+  }
+
+  fs.writeFileSync(path.join(__dirname, '../lib/catalog-map.json'), JSON.stringify({ slugs, counts }, null, 1))
+  console.log(`Catalog map generated: ${Object.values(slugs).map((m) => Object.keys(m).length).join(' + ')} sections → lib/catalog-map.json`)
+}
+
+generateSlugMap().then(generateCatalogMap).catch((e) => {
+  console.error('Failed to generate slug maps:', e.message)
   process.exit(0) // don't fail the build
 })

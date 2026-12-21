@@ -166,7 +166,7 @@ export default function CompetitionPage() {
             <div className="relative px-5 pt-6 md:px-8 md:pt-8 text-center">
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 <Trophy className="w-5 h-5 text-amber-400" />
-                <h1 className="text-xl md:text-3xl font-black tracking-tight">{competition.title}</h1>
+                <h2 className="text-xl md:text-3xl font-black tracking-tight">{competition.title}</h2>
                 <span className={`text-xs font-medium rounded-full px-2.5 py-1 ${STATUS_STYLE[competition.status]}`}>
                   {t(`loyalty.compStatus_${competition.status}`)}
                 </span>

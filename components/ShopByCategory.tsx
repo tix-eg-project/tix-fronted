@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { CategoryNavItem } from "@/utils/Types/navigation";
 import { useLanguage } from "@/context/LanguageContext";
+import { catalogHref } from "@/lib/catalogPath";
 
 export default function ShopByCategory({ categories }: { categories: CategoryNavItem[] }) {
-  const { t, dir } = useLanguage();
+  const { t, lang, dir } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
@@ -91,7 +92,7 @@ export default function ShopByCategory({ categories }: { categories: CategoryNav
           {categories.map((cat) => (
             <Link
               key={cat.id}
-              href={`/products?category=${cat.slug || cat.id}`}
+              href={catalogHref("category", cat.id, cat.name, lang)}
               className="flex flex-col items-center gap-2 text-center flex-shrink-0 w-28 sm:w-40 lg:w-48"
             >
               <div className="relative w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 rounded-t-2xl overflow-hidden bg-gray-50 border border-gray-100">

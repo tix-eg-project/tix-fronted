@@ -3,7 +3,6 @@ import Script from "next/script";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { Tajawal } from "next/font/google";
-import GoogleAuthProvider from "@/components/GoogleAuthProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
@@ -25,11 +24,11 @@ export const metadata: Metadata = {
     google: '8amSq9TaQsJ0PbXU4C6IjkY-jrcCgleav',
   },
   title: {
-    default: "تيكس tix | أفضل منصة تسوق أونلاين في مصر - ملابس ومستحضرات تجميل",
+    default: "تيكس Tix | تسوق أونلاين في مصر - ملابس وإلكترونيات وتجميل",
     template: "%s | تيكس tix",
   },
   description:
-    "تيكس (tix) أفضل منصة تسوق إلكتروني في مصر. أفضل منصة لبيع الملابس والهدوم، ومستحضرات التجميل والكوزمتكس، والإلكترونيات والأجهزة المنزلية والعناية الشخصية. أسعار منافسة، دفع عند الاستلام، توصيل سريع خلال 1-3 أيام لجميع محافظات مصر، واستبدال وإرجاع خلال 14 يوم.",
+    "تيكس Tix منصة تسوق أونلاين في مصر: ملابس، مستحضرات تجميل، إلكترونيات وأجهزة منزلية بأسعار منافسة. توصيل لكل المحافظات خلال 1-3 أيام ودفع عند الاستلام.",
   keywords: [
     // أسماء المنصة بكل الصيغ
     "تيكس", "تكس", "tix", "Tix", "TIX", "منصة تيكس", "موقع تيكس", "شركة تيكس", "شركه تيكس", "tix egypt", "تيكس مصر", "موقع تيكس مصر",
@@ -42,14 +41,12 @@ export const metadata: Metadata = {
     // عام
     "تسوق اون لاين", "تسوق أونلاين مصر", "منتجات مصر", "شحن سريع مصر", "دفع عند الاستلام",
   ],
-  alternates: {
-    canonical: "https://tix-eg.com",
-  },
+  // مفيش canonical هنا: كل صفحة ليها رابطها الأساسي (lib/seo.ts)، ولو اتحط هنا
+  // كل الصفحات بتقول لجوجل إنها الصفحة الرئيسية.
   openGraph: {
     title: "تيكس tix | أفضل منصة تسوق أونلاين في مصر",
     description:
       "أفضل منصة لبيع الملابس ومستحضرات التجميل والإلكترونيات في مصر — أسعار منافسة وتوصيل سريع ودفع عند الاستلام.",
-    url: "https://tix-eg.com",
     siteName: "تيكس tix",
     locale: "ar_EG",
     type: "website",
@@ -104,6 +101,16 @@ const structuredData = {
         { "@type": "AdministrativeArea", name: "الشرقية", alternateName: "Sharqia" },
         { "@type": "City", name: "الزقازيق", alternateName: "Zagazig" },
       ],
+      telephone: "+201070691673",
+      email: "support.tix.eg.com@gmail.com",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        telephone: "+201070691673",
+        email: "support.tix.eg.com@gmail.com",
+        areaServed: "EG",
+        availableLanguage: ["ar", "en"],
+      },
       currenciesAccepted: "EGP",
       paymentAccepted: "نقدي عند الاستلام، فيزا، محفظة إلكترونية",
       // سياسة الاستبدال والإرجاع — 14 يوم
@@ -113,6 +120,7 @@ const structuredData = {
         returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
         merchantReturnDays: 14,
         returnMethod: "https://schema.org/ReturnByMail",
+        merchantReturnLink: "https://tix-eg.com/return-policy",
       },
       // مدة التوصيل — من يوم إلى 3 أيام لكل محافظات مصر
       shippingDetails: {
@@ -121,7 +129,7 @@ const structuredData = {
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
           handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
-          transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
+          transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 2, unitCode: "DAY" },
         },
       },
       knowsAbout: [
@@ -145,7 +153,7 @@ const structuredData = {
         "@type": "SearchAction",
         target: {
           "@type": "EntryPoint",
-          urlTemplate: "https://tix-eg.com/products?search={search_term_string}",
+          urlTemplate: "https://tix-eg.com/products?q={search_term_string}",
         },
         "query-input": "required name=search_term_string",
       },
@@ -177,14 +185,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        {/* Google Analytics */}
+        {/* Google Analytics — بعد ما الصفحة تخلص تحميل، علشان مايبطّأش أول عرض */}
         {GA_MEASUREMENT_ID && !GA_MEASUREMENT_ID.includes("XXXX") && (
           <>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
+              strategy="lazyOnload"
             />
-            <Script id="ga4-init" strategy="afterInteractive">
+            <Script id="ga4-init" strategy="lazyOnload">
               {`
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
@@ -194,22 +202,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Script>
           </>
         )}
-        {/* Microsoft Clarity */}
+        {/* Microsoft Clarity — بيبدأ مع أول حركة للزائر (لمس، سكرول، ماوس، كيبورد)، فمايبطّأش فتح الصفحة */}
         {CLARITY_ID && (
-          <Script id="ms-clarity" strategy="afterInteractive">
+          <Script id="ms-clarity" strategy="lazyOnload">
             {`
-              (function(c,l,a,r,i,t,y){
-                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-              })(window, document, "clarity", "script", "${CLARITY_ID}");
+              (function(){
+                var events=["pointerdown","touchstart","scroll","mousemove","keydown"];
+                function start(){
+                  events.forEach(function(e){window.removeEventListener(e,start)});
+                  (function(c,l,a,r,i,t,y){
+                    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                  })(window, document, "clarity", "script", "${CLARITY_ID}");
+                }
+                events.forEach(function(e){window.addEventListener(e,start,{passive:true})});
+              })();
             `}
           </Script>
         )}
       </head>
       <body className={`${tajawal.className} min-h-screen flex flex-col`} suppressHydrationWarning>
         <LanguageProvider initialLang={lang}>
-          <GoogleAuthProvider>
           <AuthProvider>
             <CartProvider>
               <WishlistProvider>
@@ -222,7 +236,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </WishlistProvider>
             </CartProvider>
           </AuthProvider>
-          </GoogleAuthProvider>
         </LanguageProvider>
       </body>
     </html>
