@@ -15,7 +15,7 @@ import { API_BASE_URL } from "@/lib/api";
 
 const tajawal = Tajawal({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700", "800", "900"],
+  weight: ["400", "500", "700", "900"],
 });
 
 export const metadata: Metadata = {
@@ -178,6 +178,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           dangerouslySetInnerHTML={{
             __html: `document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.fb)return;var s=t.currentSrc||t.src||"";if(s.indexOf("wsrv.nl/")<0)return;try{var u=new URL(s).searchParams.get("url");if(!u)return;t.dataset.fb="1";t.removeAttribute("srcset");t.removeAttribute("sizes");t.src=u;}catch(_){}},true);`,
+          }}
+        />
+        {/* بعد كل نشر، أول زائر ممكن ياخد نسخة قديمة مخزّنة من الصفحة وملفاتها اتمسحت:
+            بنعيد تحميلها مرة واحدة فتيجي النسخة الجديدة بدل صفحة خطأ */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){function r(){try{var k="tix_reload",n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<60000)return;sessionStorage.setItem(k,n);location.reload()}catch(_){}}addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&(t.src||"").indexOf("/_next/static/")>0)r()},true);addEventListener("unhandledrejection",function(e){var x=e.reason;if(x&&x.name==="ChunkLoadError")r()})})();`,
           }}
         />
         {/* بيانات منظّمة لمحركات البحث والـ AI */}

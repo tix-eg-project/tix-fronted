@@ -1,6 +1,5 @@
 // صفحة القسم من السيرفر (رئيسي / فرعي / ثانوي): العنوان والوصف والمنتجات والبيانات المنظمة.
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import CategoryListing from "@/components/catalog/CategoryListing";
 import ListingInfo from "@/components/catalog/ListingInfo";
@@ -109,15 +108,14 @@ export default async function CatalogPage({ kind, id }: { kind: CatalogKind; id:
         </>
       )}
       {kind === "category" ? (
-        <Suspense>
-          <ProductsBrowser
-            key={node.id}
-            category={{ id: node.id, name: node.name }}
-            sections={sections}
-            initialProducts={listing?.products}
-            initialPagination={listing?.pagination}
-          />
-        </Suspense>
+        // من غير Suspense: كان بيبعت المنتجات بعد الفوتر، فالصفحة كانت بتتهز
+        <ProductsBrowser
+          key={node.id}
+          category={{ id: node.id, name: node.name }}
+          sections={sections}
+          initialProducts={listing?.products}
+          initialPagination={listing?.pagination}
+        />
       ) : (
         <CategoryListing
           key={node.id}

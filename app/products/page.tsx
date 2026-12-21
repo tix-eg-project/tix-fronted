@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import ProductsBrowser from "@/components/catalog/ProductsBrowser";
 import { itemListLd } from "@/components/catalog/CatalogPage";
 import { getLang, getListing } from "@/lib/catalog";
@@ -35,9 +34,7 @@ export default async function ProductsPage({ searchParams }: Props) {
           dangerouslySetInnerHTML={{ __html: jsonLd(itemListLd("كل المنتجات", "/products", listing, description)) }}
         />
       )}
-      <Suspense>
-        <ProductsBrowser initialProducts={listing?.products} initialPagination={listing?.pagination} />
-      </Suspense>
+      <ProductsBrowser initialProducts={listing?.products} initialPagination={listing?.pagination} />
     </>
   );
 }
