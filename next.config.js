@@ -38,6 +38,16 @@ const nextConfig = {
 
   async redirects() {
     return [
+      // www والدومين الأساسي كانوا نسختين من نفس الموقع عند جوجل
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.tix-eg.com' }],
+        destination: 'https://tix-eg.com/:path*',
+        permanent: true,
+      },
+      // الصفحتين اتقفلوا
+      { source: '/about', destination: '/', permanent: true },
+      { source: '/contact', destination: '/', permanent: true },
       {
         source: '/home',
         destination: '/',
@@ -45,6 +55,10 @@ const nextConfig = {
       },
     ]
   },
+
+  // العنوان والوصف في أول الصفحة لكل الزوار، مش لجوجل بس: زواحف الذكاء الاصطناعي
+  // وأدوات الفحص مابتستناش الجزء اللي بيوصل بعد كده.
+  htmlLimitedBots: /.*/,
 
   compress: true,
   output: 'standalone',

@@ -12,12 +12,15 @@ import Link from "next/link";
 import type { CategoryNavItem } from "@/utils/Types/navigation";
 import type { ProductCardProps } from "@/utils/Types/products";
 import { getProductImage, t as tApi } from "@/utils/helpers";
+import { catalogHref } from "@/lib/catalogPath";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/",
   title: "تيكس Tix | تسوق أونلاين في مصر - ملابس وإلكترونيات وتجميل",
   description:
     "تيكس Tix منصة تسوق أونلاين في مصر: ملابس، مستحضرات تجميل، إلكترونيات وأجهزة منزلية بأسعار منافسة. توصيل لكل المحافظات خلال 1-3 أيام ودفع عند الاستلام.",
-};
+});
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://admin.tix-eg.com";
 
@@ -253,7 +256,7 @@ export default async function HomePage() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold">{cat.name}</h2>
               <Link
-                href={`/products?category=${cat.id}`}
+                href={catalogHref("category", cat.id, cat.name, lang)}
                 className="text-red-600 font-bold hover:underline"
               >
                 {lang === "en" ? "View all →" : "عرض الكل ←"}
@@ -267,7 +270,6 @@ export default async function HomePage() {
           </section>
         ))}
 
-      {/* 6) عن تيكس + الأسئلة الشائعة */}
     </div>
   );
 }

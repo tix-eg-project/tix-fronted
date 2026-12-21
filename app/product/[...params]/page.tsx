@@ -6,6 +6,9 @@ import { permanentRedirect, notFound } from 'next/navigation'
 import ProductDetailClient from '../[id]/ProductDetailClient'
 import { normalizeFaqs, plainText } from '../[id]/faq'
 import { t, generateSlug } from '@/utils/helpers'
+import { getCatalog, trail } from '@/lib/catalog'
+import { hasNonReturnable } from '@/lib/catalogPath'
+import { breadcrumbLd, clip, fitDescription, jsonLd, pageMeta } from '@/lib/seo'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://admin.tix-eg.com'
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://tix-eg.com'
@@ -27,6 +30,7 @@ const getProduct = cache(async (id: string, lang: string) => {
       headers: { 'Accept-Language': lang, lang, Accept: 'application/json' },
       next: { revalidate: 60 },
     })
+    if (res.status === 404) return 'missing'
     if (!res.ok) return null
     const data = await res.json()
     return data.data ?? null
@@ -35,8 +39,19 @@ const getProduct = cache(async (id: string, lang: string) => {
   }
 })
 
+// أقسام المنتج بروابطها. الـ API بيرجع أسماء القسم الرئيسي والفرعي، فبنطابق بالاسم.
+async function productCrumbs(product: any, lang: 'ar' | 'en') {
+  const catalog = await getCatalog(lang)
+  if (!catalog) return []
+  const same = (a: unknown, b: string) => t(a, lang).trim() === b.trim()
+  const leaf = catalog.subsubcategory.get(String(product.subsubcategories?.[0]?.id))
+  const category = [...catalog.category.values()].find((c) => same(product.category, c.name))
+  const node = leaf ?? category?.children.find((s) => same(product.subcategory, s.name)) ?? category
+  return node ? trail(node).map(({ name, path }) => ({ name, path })) : []
+}
+
 // Product structured data: tells Google which image, price and name belong to this page.
-function productJsonLd(product: any, id: string, lang: 'ar' | 'en') {
+function productJsonLd(product: any, id: string, lang: 'ar' | 'en', returnable: boolean) {
   const name = t(product.name, lang)
   const slug = generateSlug(name)
   const url = slug ? `${SITE_URL}/product/${id}/${slug}` : `${SITE_URL}/product/${id}`
@@ -68,6 +83,28 @@ function productJsonLd(product: any, id: string, lang: 'ar' | 'en') {
         ...(product.vendor?.store_name ? {
           seller: { '@type': 'Organization', name: t(product.vendor.store_name, lang) },
         } : {}),
+        // نفس المكتوب في سياسة الموقع: توصيل 1-3 أيام، وإرجاع خلال 14 يوم
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'EG' },
+          deliveryTime: {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+            transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
+          },
+        },
+        hasMerchantReturnPolicy: !returnable ? {
+          '@type': 'MerchantReturnPolicy',
+          applicableCountry: 'EG',
+          returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+        } : {
+          '@type': 'MerchantReturnPolicy',
+          applicableCountry: 'EG',
+          returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+          merchantReturnDays: 14,
+          returnMethod: 'https://schema.org/ReturnByMail',
+          merchantReturnLink: `${SITE_URL}/return-policy`,
+        },
       },
     } : {}),
     ...(ratingCount > 0 && product.reviews?.average_rating ? {
@@ -102,25 +139,27 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { params: parts } = await params
   const parsed = parseParams(parts)
-  if (!parsed) return { title: 'منتج - TIX' }
+  if (!parsed) notFound()
 
   const cookieStore = await cookies()
   const lang = cookieStore.get('lang')?.value === 'en' ? 'en' : 'ar'
 
   const product = await getProduct(parsed.id, lang)
-  if (!product) return { title: 'منتج - TIX' }
+  if (product === 'missing') notFound()
+  if (!product) return { title: 'منتج' }
 
+  // عنوان نتيجة البحث: اسم المنتج، واسم الموقع لو لسه فيه مكان
   const name = t(product.meta_title, lang) || t(product.name, lang)
-  const description = (
+  const title = `${name} | تيكس`.length <= 60 ? `${name} | تيكس` : clip(name, 65)
+  const description = fitDescription(
     t(product.meta_description, lang) ||
-    stripHtml(product.short_description || product.long_description || product.name || '', lang)
-  ).substring(0, 160)
+      stripHtml(product.short_description || product.long_description || product.name || '', lang),
+    lang === 'en'
+      ? ['Delivery across Egypt in 1-3 days.', 'Cash on delivery.']
+      : ['توصيل لكل محافظات مصر خلال 1-3 أيام.', 'الدفع عند الاستلام.'],
+  )
 
   const slug = generateSlug(t(product.name, lang)) || parsed.slug || ''
-  const url = slug
-    ? `${SITE_URL}/product/${parsed.id}/${slug}`
-    : `${SITE_URL}/product/${parsed.id}`
-
   const keywords: string[] | undefined = Array.isArray(product.keywords)
     ? product.keywords
     : typeof product.keywords === 'string' && product.keywords.trim()
@@ -128,22 +167,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : undefined
 
   return {
-    title: `${name} | TIX`,
-    description,
+    ...pageMeta({
+      title,
+      description,
+      path: slug ? `/product/${parsed.id}/${slug}` : `/product/${parsed.id}`,
+      image: product.images?.[0],
+    }),
     keywords,
-    alternates: { canonical: url },
-    openGraph: {
-      type: 'website', url,
-      title: `${name} | TIX`,
-      description,
-      images: product.images?.[0] ? [{ url: product.images[0], alt: name }] : [],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${name} | TIX`,
-      description,
-      images: product.images?.[0] ? [product.images[0]] : [],
-    },
   }
 }
 
@@ -160,6 +190,8 @@ export default async function ProductPage({ params }: Props) {
   const cookieStore = await cookies()
   const lang = cookieStore.get('lang')?.value === 'en' ? 'en' : 'ar'
   const product = await getProduct(parsed.id, lang)
+  if (product === 'missing') notFound()
+  const crumbs = product ? await productCrumbs(product, lang) : []
 
   // الوصف والأسئلة بيتبعتوا مع الصفحة نفسها علشان جوجل والذكاء الاصطناعي يقروهم
   const rawFaqs = (p: any) => (Array.isArray(p?.qas) && p.qas.length > 0 ? p.qas : p?.faqs)
@@ -169,7 +201,6 @@ export default async function ProductPage({ params }: Props) {
   if (product && faqs.length === 0 && lang === 'en') {
     faqs = normalizeFaqs(rawFaqs(await getProduct(parsed.id, 'ar')), 'en')
   }
-  const description = product ? t(product.long_description, lang) : ''
   const faqJsonLd = faqs.length > 0 ? {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -186,17 +217,40 @@ export default async function ProductPage({ params }: Props) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(productJsonLd(product, parsed.id, lang)).replace(/</g, '\\u003c'),
+            __html: jsonLd(productJsonLd(
+              product,
+              parsed.id,
+              lang,
+              product.is_returnable !== false && !hasNonReturnable(crumbs.map((c) => c.path)),
+            )),
+          }}
+        />
+      )}
+      {crumbs.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd(breadcrumbLd([
+              { name: lang === 'en' ? 'Home' : 'الرئيسية', path: '/' },
+              ...crumbs,
+              { name: t(product.name, lang), path: `/product/${parsed.id}/${generateSlug(t(product.name))}` },
+            ])),
           }}
         />
       )}
       {faqJsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(faqJsonLd) }}
         />
       )}
-      <ProductDetailClient productId={parsed.id} seo={{ description, faqs }} />
+      <ProductDetailClient
+        key={parsed.id}
+        productId={parsed.id}
+        initialProduct={product ?? undefined}
+        serverFaqs={faqs}
+        crumbs={crumbs}
+      />
     </>
   )
 }

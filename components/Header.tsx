@@ -99,8 +99,6 @@ export default function Header() {
     { href: '/', label: t('header.home') },
     { href: '/products', label: t('header.products') },
     { href: '/offers', label: t('header.offers') },
-    { href: '/about', label: t('header.about') },
-    { href: '/contact', label: t('header.contact') },
   ]
 
   const isAuthPage = pathname === '/login' || pathname === '/register' || pathname === '/forgot-password'

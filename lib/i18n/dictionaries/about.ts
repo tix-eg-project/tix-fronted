@@ -11,7 +11,7 @@ const about = {
     teamTitle: "فريقنا",
     teamDesc: "فريق شاب ومتحمس يعمل لتحسين تجربة التسوق الإلكتروني يومياً.",
     coverageTitle: "تغطيتنا",
-    coverageDesc: "نوصل لجميع محافظات مصر خلال 2-5 أيام عمل.",
+    coverageDesc: "نوصل لجميع محافظات مصر خلال 1-3 أيام.",
   },
   en: {
     metaTitle: "About Us",
@@ -25,7 +25,7 @@ const about = {
     teamTitle: "Our Team",
     teamDesc: "A young, passionate team working every day to improve the online shopping experience.",
     coverageTitle: "Our Coverage",
-    coverageDesc: "We deliver to all governorates of Egypt within 2-5 business days.",
+    coverageDesc: "We deliver to all governorates of Egypt within 1-3 days.",
   },
 };
 
