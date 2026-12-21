@@ -512,7 +512,7 @@ function ProductsContent() {
                             <div className="flex items-center gap-2 mb-1">
                               <span className={`text-lg font-bold ${(product.discount ?? 0) > 0 ? "text-red-600" : "text-gray-900"}`}>{formatCurrency(product.price)}</span>
                               {(product.originalPrice ?? 0) > product.price && (
-                                <span className="text-sm text-gray-400 line-through">{formatCurrency(product.originalPrice ?? 0)}</span>
+                                <span className="text-base font-semibold text-gray-600 line-through decoration-red-500 decoration-2">{formatCurrency(product.originalPrice ?? 0)}</span>
                               )}
                             </div>
                             <Button
