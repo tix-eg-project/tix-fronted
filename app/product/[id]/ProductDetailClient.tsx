@@ -28,6 +28,7 @@ import { formatCurrency, calculateDiscount, t as tApi, generateSlug } from "@/ut
 import ProductCard from "@/components/ProductCard";
 import { currentRefSource, productHref, recList, trackProductView } from "@/utils/recommendations";
 import ProductVariantPicker from "@/components/ProductVariantPicker";
+import { normalizeFaqs, type ProductQA } from "./faq";
 import ShareWithFriendButton from "@/components/chat/ShareWithFriendButton";
 import type { VariantGroup, VariantItem, VariantItemFull } from "@/utils/Types/common";
 import { useRouter } from "next/navigation";
@@ -111,12 +112,20 @@ function Accordion({
           className={`h-5 w-5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </div>
-      {open && <div className="text-sm text-gray-600 leading-relaxed pb-4">{children}</div>}
+      {/* المحتوى موجود في الصفحة دايمًا (لجوجل) ومستخبي لحد ما العميل يفتحه */}
+      <div hidden={!open} className="text-sm text-gray-600 leading-relaxed pb-4">{children}</div>
     </div>
   );
 }
 
-export default function ProductDetailClient({ productId }: { productId: string }) {
+export default function ProductDetailClient({
+  productId,
+  seo,
+}: {
+  productId: string;
+  // الوصف والأسئلة جايين من السيرفر علشان يبقوا في الصفحة قبل ما المنتج يتحمل
+  seo?: { description: string; faqs: ProductQA[] };
+}) {
   const [loading, setLoading] = useState(true);
   const [product, setProduct] = useState<any>(null);
   // Legacy fallback path only (see the render section below): used when a
@@ -446,6 +455,17 @@ export default function ProductDetailClient({ productId }: { productId: string }
             <div className="skeleton h-12 w-full rounded-xl" />
           </div>
         </div>
+        {seo && (seo.description || seo.faqs.length > 0) && (
+          <div hidden>
+            {seo.description && <div dangerouslySetInnerHTML={{ __html: seo.description }} />}
+            {seo.faqs.map((f, i) => (
+              <div key={i}>
+                <h3 dangerouslySetInnerHTML={{ __html: f.q }} />
+                <div dangerouslySetInnerHTML={{ __html: f.a }} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -556,9 +576,12 @@ export default function ProductDetailClient({ productId }: { productId: string }
     return total;
   };
 
-  const faqs = Array.isArray(product.qas) && product.qas.length > 0
-    ? product.qas
-    : Array.isArray(product.faqs) ? product.faqs : [];
+  const loadedFaqs = normalizeFaqs(
+    Array.isArray(product.qas) && product.qas.length > 0 ? product.qas : product.faqs,
+    lang
+  );
+  // لو المنتج اتحمل من غير أسئلة باللغة دي، بنستخدم اللي جت من السيرفر
+  const faqs = loadedFaqs.length > 0 ? loadedFaqs : seo?.faqs ?? [];
   const rawStock = selectedItem?.quantity ?? product.quantity ?? null;
   const maxStock = rawStock ?? 999;
   const maxOrderQty = product.max_order_quantity ?? null;
@@ -1151,7 +1174,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
               )}
 
               {product.long_description && (
-                <Accordion title={t('product.description')} defaultOpen>
+                <Accordion title={t('product.description')}>
                   <div
                     className="leading-relaxed prose prose-sm max-w-none text-gray-700 [&_p]:mb-3 [&_br]:block [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
                     dangerouslySetInnerHTML={{ __html: tLang(product.long_description, lang) }}
@@ -1338,11 +1361,19 @@ export default function ProductDetailClient({ productId }: { productId: string }
             {/* FAQ */}
             {faqs.length > 0 && (
               <Accordion title={t('product.faq')}>
-                <div className="space-y-3">
-                  {faqs.map((faq: any, idx: number) => (
-                    <div key={faq.id ?? idx}>
-                      <p className="font-semibold text-gray-800 mb-1" dangerouslySetInnerHTML={{ __html: tApi(faq.question, lang) }} />
-                      <div className="text-gray-600 prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: tApi(faq.answer, lang) }} />
+                <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+                  {faqs.map((faq, idx) => (
+                    <div key={idx} className="p-4">
+                      <h3 className="flex items-start gap-2 font-semibold text-gray-900 text-sm">
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white">
+                          {lang === "en" ? "Q" : "س"}
+                        </span>
+                        <span dangerouslySetInnerHTML={{ __html: faq.q }} />
+                      </h3>
+                      <div
+                        className="mt-2 ps-7 text-gray-600 leading-relaxed [&_p]:mb-1"
+                        dangerouslySetInnerHTML={{ __html: faq.a }}
+                      />
                     </div>
                   ))}
                 </div>
