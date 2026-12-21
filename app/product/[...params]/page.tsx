@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { permanentRedirect, notFound } from 'next/navigation'
 // Note: slug redirect is handled client-side in ProductDetailClient
 import ProductDetailClient from '../[id]/ProductDetailClient'
+import { normalizeFaqs, plainText } from '../[id]/faq'
 import { t, generateSlug } from '@/utils/helpers'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://admin.tix-eg.com'
@@ -160,6 +161,25 @@ export default async function ProductPage({ params }: Props) {
   const lang = cookieStore.get('lang')?.value === 'en' ? 'en' : 'ar'
   const product = await getProduct(parsed.id, lang)
 
+  // الوصف والأسئلة بيتبعتوا مع الصفحة نفسها علشان جوجل والذكاء الاصطناعي يقروهم
+  const rawFaqs = (p: any) => (Array.isArray(p?.qas) && p.qas.length > 0 ? p.qas : p?.faqs)
+  let faqs = product ? normalizeFaqs(rawFaqs(product), lang) : []
+  // الأسئلة متسجلة في الخانة العربي بس، فالـ API بيرجعها فاضية بالإنجليزي:
+  // بناخدها من النسخة العربي ونختار منها الإنجليزي.
+  if (product && faqs.length === 0 && lang === 'en') {
+    faqs = normalizeFaqs(rawFaqs(await getProduct(parsed.id, 'ar')), 'en')
+  }
+  const description = product ? t(product.long_description, lang) : ''
+  const faqJsonLd = faqs.length > 0 ? {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: plainText(f.q),
+      acceptedAnswer: { '@type': 'Answer', text: plainText(f.a) },
+    })),
+  } : null
+
   return (
     <>
       {product && (
@@ -170,7 +190,13 @@ export default async function ProductPage({ params }: Props) {
           }}
         />
       )}
-      <ProductDetailClient productId={parsed.id} />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}
+        />
+      )}
+      <ProductDetailClient productId={parsed.id} seo={{ description, faqs }} />
     </>
   )
 }
