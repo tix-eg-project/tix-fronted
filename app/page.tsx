@@ -7,7 +7,6 @@ import LatestProducts from "@/components/LatestProducts";
 import ProductCard from "@/components/ProductCard";
 import ShopByCategory from "@/components/ShopByCategory";
 import ForYouSection from "@/components/ForYouSection";
-import HomeFaq from "@/components/HomeFaq";
 
 import Link from "next/link";
 import type { CategoryNavItem } from "@/utils/Types/navigation";
@@ -269,7 +268,6 @@ export default async function HomePage() {
         ))}
 
       {/* 6) عن تيكس + الأسئلة الشائعة */}
-      <HomeFaq lang={lang} />
     </div>
   );
 }
