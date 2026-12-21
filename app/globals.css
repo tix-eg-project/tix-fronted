@@ -331,19 +331,9 @@
   }
 }
 
-/* السعر القبل الخصم: خط أحمر مايل */
+/* السعر القبل الخصم: خط أحمر مستقيم */
 .price-old {
-  position: relative;
-  display: inline-block;
-  text-decoration: none;
-}
-.price-old::after {
-  content: "";
-  position: absolute;
-  left: -3px;
-  right: -3px;
-  top: 50%;
-  border-top: 2px solid #ef4444;
-  transform: rotate(-12deg);
-  pointer-events: none;
+  text-decoration-line: line-through;
+  text-decoration-color: #ef4444;
+  text-decoration-thickness: 2px;
 }
