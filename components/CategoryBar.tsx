@@ -108,7 +108,7 @@ export default function CategoryBar() {
   const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
 
   return (
-    <section className="bg-white border-b border-gray-100">
+    <nav aria-label={lang === "en" ? "Categories" : "الأقسام"} className="bg-white border-b border-gray-100">
       <div className="container mx-auto px-4 relative">
         {canScrollPrev && (
           <button
@@ -159,6 +159,6 @@ export default function CategoryBar() {
           ))}
         </div>
       </div>
-    </section>
+    </nav>
   );
 }

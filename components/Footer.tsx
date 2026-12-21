@@ -61,6 +61,21 @@ export default function Footer() {
                   {t('footer.offers')}
                 </Link>
               </li>
+              <li>
+                <Link href="/about" className="hover:text-white transition-colors">
+                  {t('footer.about')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-white transition-colors">
+                  {t('footer.contact')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/return-policy" className="hover:text-white transition-colors">
+                  {t('footer.returnPolicy')}
+                </Link>
+              </li>
             </ul>
           </div>
 

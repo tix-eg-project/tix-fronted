@@ -141,7 +141,7 @@ export default function ProductCard({
                     <Image
                       key={`fg-${i}`}
                       src={img || "/pl1.jpg"}
-                      alt={i === 0 ? productName : ""}
+                      alt={i === 0 ? productName : `${productName} - ${i + 1}`}
                       aria-hidden={i !== 0}
                       fill
                       className="object-contain"
@@ -165,7 +165,7 @@ export default function ProductCard({
                     <div className="relative w-full h-full">
                       <Image
                         src={img || "/pl1.jpg"}
-                        alt={i === 0 ? productName : ""}
+                        alt={i === 0 ? productName : `${productName} - ${i + 1}`}
                         aria-hidden={i !== 0}
                         fill
                         className="object-contain"
