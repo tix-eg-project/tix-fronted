@@ -330,3 +330,20 @@
     text-wrap: balance;
   }
 }
+
+/* السعر القبل الخصم: خط أحمر مايل */
+.price-old {
+  position: relative;
+  display: inline-block;
+  text-decoration: none;
+}
+.price-old::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  border-top: 2px solid #ef4444;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
