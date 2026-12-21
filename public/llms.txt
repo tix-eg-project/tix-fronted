@@ -1,0 +1,45 @@
+# تيكس Tix
+
+> تيكس (Tix) منصة تسوق إلكتروني مصرية متعددة التجار على https://tix-eg.com — ملابس، أحذية وشنط، مستحضرات تجميل وعناية شخصية، إلكترونيات، سوبر ماركت، وكتب وأدوات مكتبية. توصيل لجميع محافظات مصر خلال 1-3 أيام، دفع عند الاستلام أو فيزا أو محفظة إلكترونية، واستبدال وإرجاع خلال 14 يومًا.
+>
+> Tix is an Egyptian multi-vendor online shopping platform (https://tix-eg.com): clothing, shoes and bags, cosmetics and personal care, electronics, supermarket items, books and stationery. Delivery to every governorate in Egypt in 1-3 days, cash on delivery / Visa / mobile wallet, 14-day returns and exchanges. The site is available in Arabic and English.
+
+## الصفحات الرئيسية | Main pages
+
+- [الرئيسية | Home](https://tix-eg.com/): أحدث المنتجات والعروض والأقسام
+- [كل المنتجات | All products](https://tix-eg.com/products): تصفح وبحث في كل المنتجات
+- [العروض | Offers](https://tix-eg.com/offers): الخصومات والعروض الحالية
+- [مسابقة النقاط | Points competition](https://tix-eg.com/competition): برنامج نقاط الولاء
+- [من نحن | About us](https://tix-eg.com/about)
+- [تواصل معنا | Contact us](https://tix-eg.com/contact)
+
+## الأقسام | Categories
+
+- [ملابس رجالي | Men's clothing](https://tix-eg.com/products?category=7)
+- [ملابس نسائية | Women's clothing](https://tix-eg.com/products?category=14)
+- [ملابس أطفالي | Kids' clothing](https://tix-eg.com/products?category=13)
+- [الأحذية والحقائب | Shoes & bags](https://tix-eg.com/products?category=9)
+- [العناية الشخصية | Personal care](https://tix-eg.com/products?category=6)
+- [الإلكترونيات | Electronics](https://tix-eg.com/products?category=11)
+- [السوبر ماركت | Supermarket](https://tix-eg.com/products?category=21)
+- [الكتب والأدوات المكتبية | Books & stationery](https://tix-eg.com/products?category=22)
+
+## السياسات | Policies
+
+- [سياسة الاستبدال والإرجاع | Return & exchange policy](https://tix-eg.com/return-policy): إرجاع خلال 14 يومًا من الاستلام، واسترداد المبلغ خلال 5-7 أيام عمل
+- [الشروط والأحكام | Terms & conditions](https://tix-eg.com/terms)
+- [سياسة الخصوصية | Privacy policy](https://tix-eg.com/privacy)
+
+## التواصل | Contact
+
+- الهاتف | Phone: 01070691673
+- البريد | Email: support.tix.eg.com@gmail.com
+- فيسبوك | Facebook: https://www.facebook.com/tix.eg.co
+- إنستجرام | Instagram: https://www.instagram.com/tix.egypt
+- تيك توك | TikTok: https://www.tiktok.com/@tix.egypt.com
+- يوتيوب | YouTube: https://www.youtube.com/@Tix-eg
+- لينكدإن | LinkedIn: https://www.linkedin.com/company/tix-eg/
+
+## Optional
+
+- [خريطة الموقع | Sitemap](https://tix-eg.com/sitemap.xml)
