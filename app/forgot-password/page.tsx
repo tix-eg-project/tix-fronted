@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Image src="/logo.svg" alt="Tix" width={56} height={56} className="mx-auto mb-3" priority />
+          <Image src="/logo-256.png" alt="Tix" width={56} height={56} className="mx-auto mb-3" priority />
           <p className="text-text-muted">{t("auth.resetPasswordTitle")}</p>
         </div>
 

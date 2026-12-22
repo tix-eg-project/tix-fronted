@@ -29,6 +29,7 @@ import { currentRefSource, fetchRecentlyViewed, productHref, recList, trackProdu
 import DeliveryPromise from "@/components/DeliveryPromise";
 import type { ProductCardProps } from "@/utils/Types/products";
 import ProductVariantPicker from "@/components/ProductVariantPicker";
+import { normalizeFaqs, type ProductQA } from "./faq";
 import ShareWithFriendButton from "@/components/chat/ShareWithFriendButton";
 import type { VariantGroup, VariantItem, VariantItemFull } from "@/utils/Types/common";
 import { useRouter } from "next/navigation";
@@ -112,18 +113,36 @@ function Accordion({
           className={`h-5 w-5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </div>
-      {open && <div className="text-sm text-gray-600 leading-relaxed pb-4">{children}</div>}
+      {/* المحتوى موجود في الصفحة دايمًا (لجوجل) ومستخبي لحد ما العميل يفتحه */}
+      <div hidden={!open} className="text-sm text-gray-600 leading-relaxed pb-4">{children}</div>
     </div>
   );
 }
 
-export default function ProductDetailClient({ productId }: { productId: string }) {
-  const [loading, setLoading] = useState(true);
-  const [product, setProduct] = useState<any>(null);
+export default function ProductDetailClient({
+  productId,
+  initialProduct,
+  serverFaqs = [],
+  crumbs = [],
+}: {
+  productId: string;
+  // المنتج جاي من السيرفر علشان الاسم والسعر والصورة يظهروا من أول لحظة (للعميل ولجوجل)
+  initialProduct?: any;
+  serverFaqs?: ProductQA[];
+  /** أقسام المنتج من الرئيسي للثانوي */
+  crumbs?: { name: string; path: string }[];
+}) {
+  const [loading, setLoading] = useState(!initialProduct);
+  const [product, setProduct] = useState<any>(initialProduct ?? null);
   // Legacy fallback path only (see the render section below): used when a
   // product's data has no variant_options/variant_items to work with yet.
-  const [selectedGroup, setSelectedGroup] = useState<VariantGroup | null>(null);
-  const [selectedItem, setSelectedItem] = useState<VariantItem | VariantItemFull | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<VariantGroup | null>(
+    initialProduct?.variant_items?.length > 0 ? null : initialProduct?.groups?.[0] ?? null,
+  );
+  const [selectedItem, setSelectedItem] = useState<VariantItem | VariantItemFull | null>(
+    initialProduct?.variant_items?.[0] ?? initialProduct?.groups?.[0]?.items?.[0] ?? null,
+  );
+  const hasServerProduct = useRef(!!initialProduct);
   const [quantity, setQuantity] = useState(1);
   const [addingToCart, setAddingToCart] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
@@ -226,17 +245,23 @@ export default function ProductDetailClient({ productId }: { productId: string }
   useEffect(() => {
     setQuantity(1);
     setActiveImageIndex(0);
-  }, [selectedItem]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedItem?.id]);
 
-  const fetchProduct = async () => {
+  // quiet: تحديث في الخلفية (المخزون والمفضلة) من غير شاشة تحميل ومن غير ما نغيّر اختيار العميل
+  const fetchProduct = async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       const response = await api.get(`/products/${productId}`);
       if (response.data.status) {
         const p = response.data.data;
         setProduct(p);
-        setActiveImageIndex(0);
-        if (p.variant_items?.length > 0) {
+        if (!quiet) setActiveImageIndex(0);
+        if (quiet) {
+          setSelectedItem((prev) =>
+            prev ? (p.variant_items ?? []).find((v: VariantItemFull) => v.id === prev.id) ?? prev : prev,
+          );
+        } else if (p.variant_items?.length > 0) {
           // Preselect the first purchasable combination, whatever shape it
           // is - full, or a single dimension - so price/stock/image are
           // never blank on first load.
@@ -256,7 +281,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
         fetchRelated(p.category_id || p.category?.id);
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.message || t('product.errorLoadingProduct'));
+      if (!quiet) toast.error(error.response?.data?.message || t('product.errorLoadingProduct'));
     } finally {
       setLoading(false);
     }
@@ -350,7 +375,8 @@ export default function ProductDetailClient({ productId }: { productId: string }
   };
 
   useEffect(() => {
-    fetchProduct();
+    fetchProduct(hasServerProduct.current);
+    hasServerProduct.current = false;
     window.scrollTo(0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, lang]);
@@ -401,7 +427,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
     }
     try {
       await toggleWishlist(product!.id);
-      fetchProduct();
+      fetchProduct(true);
     } catch {
       toast.error(t('common.error'));
     }
@@ -555,9 +581,12 @@ export default function ProductDetailClient({ productId }: { productId: string }
     return total;
   };
 
-  const faqs = Array.isArray(product.qas) && product.qas.length > 0
-    ? product.qas
-    : Array.isArray(product.faqs) ? product.faqs : [];
+  const loadedFaqs = normalizeFaqs(
+    Array.isArray(product.qas) && product.qas.length > 0 ? product.qas : product.faqs,
+    lang
+  );
+  // لو المنتج اتحمل من غير أسئلة باللغة دي، بنستخدم اللي جت من السيرفر
+  const faqs = loadedFaqs.length > 0 ? loadedFaqs : serverFaqs;
   const rawStock = selectedItem?.quantity ?? product.quantity ?? null;
   const maxStock = rawStock ?? 999;
   const maxOrderQty = product.max_order_quantity ?? null;
@@ -585,7 +614,12 @@ export default function ProductDetailClient({ productId }: { productId: string }
           {t('header.home')}
         </Link>
         <span className="shrink-0">/</span>
-        {product.category && (
+        {crumbs.length > 0 ? crumbs.map((c) => (
+          <span key={c.path} className="flex items-center gap-2 shrink-0">
+            <Link href={c.path} className="hover:text-black transition-colors">{c.name}</Link>
+            <span>/</span>
+          </span>
+        )) : product.category && (
           <>
             <Link href="/products" className="hover:text-black transition-colors shrink-0">
               {tApi(product.category, lang)}
@@ -602,13 +636,13 @@ export default function ProductDetailClient({ productId }: { productId: string }
       <div className="lg:hidden mb-4">
         {product?.brand?.id ? (
           <Link
-            href={`/brand/${product.brand.id}?name=${encodeURIComponent(tApi(product.brand.name ?? product.brand, lang))}`}
-            className="text-sm font-semibold text-primary hover:underline inline-block"
+            href={`/brand/${product.brand.id}`}
+            className="text-sm font-semibold text-[#B45309] hover:underline inline-block"
           >
             {tApi(product.brand.name ?? product.brand, lang)}
           </Link>
         ) : product?.brand ? (
-          <span className="text-sm font-semibold text-primary block">
+          <span className="text-sm font-semibold text-[#B45309] block">
             {tApi(typeof product.brand === "object" ? product.brand.name : product.brand, lang)}
           </span>
         ) : null}
@@ -669,7 +703,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 aria-hidden="true"
                 fill
                 className="object-cover scale-125 blur-lg opacity-25"
-                sizes="(max-width: 1024px) 100vw, 50vw"
+                sizes="64px"
               />
               <Image
                 src={typeof images[activeImageIndex] === "string" ? images[activeImageIndex] : "/product-placeholder.jpg"}
@@ -809,21 +843,21 @@ export default function ProductDetailClient({ productId }: { productId: string }
           {/* Brand — desktop only, shown above the image on mobile */}
           {product?.brand?.id ? (
             <Link
-              href={`/brand/${product.brand.id}?name=${encodeURIComponent(tApi(product.brand.name ?? product.brand, lang))}`}
-              className="hidden lg:inline-block text-sm font-semibold text-primary hover:underline mb-1 self-start"
+              href={`/brand/${product.brand.id}`}
+              className="hidden lg:inline-block text-sm font-semibold text-[#B45309] hover:underline mb-1 self-start"
             >
               {tApi(product.brand.name ?? product.brand, lang)}
             </Link>
           ) : product?.brand ? (
-            <span className="hidden lg:block text-sm font-semibold text-primary mb-1">
+            <span className="hidden lg:block text-sm font-semibold text-[#B45309] mb-1">
               {tApi(typeof product.brand === "object" ? product.brand.name : product.brand, lang)}
             </span>
           ) : null}
 
           {/* Title — desktop only, shown above the image on mobile */}
-          <h1 className="hidden lg:block text-xl md:text-2xl font-bold leading-tight" style={{ color: "#212121" }}>
+          <h2 className="hidden lg:block text-xl md:text-2xl font-bold leading-tight" style={{ color: "#212121" }}>
             {tApi(product.name, lang)}
-          </h1>
+          </h2>
 
           {/* Rating — desktop only, shown above the image on mobile */}
           <div className="hidden lg:flex items-center gap-2 mt-2">
@@ -855,7 +889,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
               {/* Original Price + Discount */}
               {originalPrice > currentPrice && (
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-lg text-gray-400 line-through">
+                  <span className="text-xl font-semibold text-gray-600 price-old">
                     {(originalPrice ?? 0).toLocaleString("en-US")} {t('common.egp')}
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-sm font-bold bg-red-100 text-red-700">
@@ -1147,7 +1181,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
               )}
 
               {product.long_description && (
-                <Accordion title={t('product.description')} defaultOpen>
+                <Accordion title={t('product.description')}>
                   <div
                     className="leading-relaxed prose prose-sm max-w-none text-gray-700 [&_p]:mb-3 [&_br]:block [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
                     dangerouslySetInnerHTML={{ __html: tLang(product.long_description, lang) }}
@@ -1170,7 +1204,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                         <Star key={n} className={`w-4 h-4 ${n <= Math.round(avgRating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200 fill-gray-200'}`} />
                       ))}
                     </div>
-                    <span className="text-xs text-gray-400">{reviewCount} {t('product.reviewsCount')}</span>
+                    <span className="text-xs text-gray-500">{reviewCount} {t('product.reviewsCount')}</span>
                   </div>
                   {/* Bars */}
                   <div className="flex-1 space-y-1.5">
@@ -1184,7 +1218,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                           <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
                             <div className="h-full bg-yellow-400 rounded-full transition-all" style={{ width: `${pct}%` }} />
                           </div>
-                          <span className="text-xs text-gray-400 w-8 text-end">{count}</span>
+                          <span className="text-xs text-gray-500 w-8 text-end">{count}</span>
                         </div>
                       );
                     })}
@@ -1225,7 +1259,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                           </div>
                         </div>
                         {r.created_at && (
-                          <span className="text-xs text-gray-400 flex-shrink-0">
+                          <span className="text-xs text-gray-500 flex-shrink-0">
                             {new Date(r.created_at).toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-EG', { year: 'numeric', month: 'short', day: 'numeric' })}
                           </span>
                         )}
@@ -1312,11 +1346,19 @@ export default function ProductDetailClient({ productId }: { productId: string }
             {/* FAQ */}
             {faqs.length > 0 && (
               <Accordion title={t('product.faq')}>
-                <div className="space-y-3">
-                  {faqs.map((faq: any, idx: number) => (
-                    <div key={faq.id ?? idx}>
-                      <p className="font-semibold text-gray-800 mb-1" dangerouslySetInnerHTML={{ __html: tApi(faq.question, lang) }} />
-                      <div className="text-gray-600 prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: tApi(faq.answer, lang) }} />
+                <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+                  {faqs.map((faq, idx) => (
+                    <div key={idx} className="p-4">
+                      <h3 className="flex items-start gap-2 font-semibold text-gray-900 text-sm">
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white">
+                          {lang === "en" ? "Q" : "س"}
+                        </span>
+                        <span dangerouslySetInnerHTML={{ __html: faq.q }} />
+                      </h3>
+                      <div
+                        className="mt-2 ps-7 text-gray-600 leading-relaxed [&_p]:mb-1"
+                        dangerouslySetInnerHTML={{ __html: faq.a }}
+                      />
                     </div>
                   ))}
                 </div>

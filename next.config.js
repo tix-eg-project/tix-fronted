@@ -1,9 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    // الصور تتحمّل مباشرة من السيرفر بدون معالجة على سيرفر Next.js
-    // (المعالجة كانت بتعمل 504 لأن جدار الحماية بيحجب طلبات السيرفر المتلاحقة)
-    unoptimized: true,
+    // الصور مش بتتعالج على سيرفر Next.js (كانت بتعمل 504 بسبب جدار الحماية).
+    // بدل كده lib/imageLoader.ts بيطلب نسخة مصغّرة WebP من wsrv.nl بمقاس الشاشة.
+    loader: 'custom',
+    loaderFile: './lib/imageLoader.ts',
     remotePatterns: [
       { protocol: 'https', hostname: 'admin.tix-eg.com' },
       { protocol: 'https', hostname: 'api.tix-eg.com' },
@@ -17,6 +18,11 @@ const nextConfig = {
 
   async headers() {
     return [
+      // صور وملفات public الثابتة: كاش أسبوع بدل max-age=0
+      {
+        source: '/:file(logo\\.png|logo\\.svg|og\\.png|pl1\\.jpg|pl2\\.jpg|placeholder\\.svg|manifest\\.json)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+      },
       {
         source: '/(.*)',
         headers: [
@@ -32,6 +38,16 @@ const nextConfig = {
 
   async redirects() {
     return [
+      // www والدومين الأساسي كانوا نسختين من نفس الموقع عند جوجل
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.tix-eg.com' }],
+        destination: 'https://tix-eg.com/:path*',
+        permanent: true,
+      },
+      // الصفحتين اتقفلوا
+      { source: '/about', destination: '/', permanent: true },
+      { source: '/contact', destination: '/', permanent: true },
       {
         source: '/home',
         destination: '/',
@@ -39,6 +55,10 @@ const nextConfig = {
       },
     ]
   },
+
+  // العنوان والوصف في أول الصفحة لكل الزوار، مش لجوجل بس: زواحف الذكاء الاصطناعي
+  // وأدوات الفحص مابتستناش الجزء اللي بيوصل بعد كده.
+  htmlLimitedBots: /.*/,
 
   compress: true,
   output: 'standalone',
@@ -59,4 +79,4 @@ const nextConfig = {
   },
 }
 
-export default nextConfig
+export default nextConfig;

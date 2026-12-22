@@ -179,7 +179,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="flex justify-center mb-8">
-            <Image src="/logo.svg" alt="Tix" width={64} height={64} priority />
+            <Image src="/logo-256.png" alt="Tix" width={64} height={64} priority />
           </div>
 
           <h1 className="text-3xl font-bold text-center mb-2">{t('auth.loginTitle')}</h1>

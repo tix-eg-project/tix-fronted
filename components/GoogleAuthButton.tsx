@@ -1,5 +1,6 @@
 'use client'
 import { GoogleLogin } from '@react-oauth/google'
+import GoogleAuthProvider from '@/components/GoogleAuthProvider'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { toast } from 'react-toastify'
@@ -40,6 +41,7 @@ export default function GoogleAuthButton({ onSuccess }: Props) {
 
   return (
     <div className="w-full flex justify-center [&>div]:w-full [&_iframe]:w-full">
+      <GoogleAuthProvider>
       <GoogleLogin
         onSuccess={(credentialResponse) => {
           if (credentialResponse.credential) {
@@ -52,6 +54,7 @@ export default function GoogleAuthButton({ onSuccess }: Props) {
         size="large"
         width="400"
       />
+      </GoogleAuthProvider>
     </div>
   )
 }

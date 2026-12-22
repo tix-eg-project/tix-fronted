@@ -117,7 +117,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <Image src="/logo.svg" alt="Tix" width={64} height={64} priority />
+            <Image src="/logo-256.png" alt="Tix" width={64} height={64} priority />
           </div>
           <p className="text-text-muted">{t('auth.registerSubtitle')}</p>
         </div>

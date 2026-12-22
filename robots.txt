@@ -58,20 +58,20 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Content-Signal: search=yes, ai-train=no, ai-input=yes
+# Content-Signal: search=yes, ai-train=no, ai-input=yes
 Allow: /
 
 # ============================================
 User-Agent: googlebot
-Content-Signal: ai-train=no, search=yes, ai-input=yes
+# Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 
 User-Agent: bingbot
-Content-Signal: ai-train=no, search=yes, ai-input=yes
+# Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 
 User-Agent: OAI-Searchbot
-Content-Signal: ai-train=no, search=yes, ai-input=yes
+# Content-Signal: ai-train=no, search=yes, ai-input=yes
 Allow: /
 
 # ============================================
@@ -87,15 +87,14 @@ Disallow: /account
 Disallow: /profile
 Disallow: /account/orders
 Disallow: /wishlist
-Disallow: /vendor
 Disallow: /seller
+Disallow: /vendor
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /api/
 Disallow: /tag/*/
 Disallow: /login?redirect=%2Faccount%2Forders
 Disallow: /login?redirect=%2Fcart
-Disallow: /offers
 
 # ============ 2) Internal search results ============
 Disallow: /search

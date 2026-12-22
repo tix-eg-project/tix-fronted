@@ -3,7 +3,6 @@ import Script from "next/script";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { Tajawal } from "next/font/google";
-import GoogleAuthProvider from "@/components/GoogleAuthProvider";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
@@ -16,7 +15,7 @@ import { API_BASE_URL } from "@/lib/api";
 
 const tajawal = Tajawal({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700", "800", "900"],
+  weight: ["400", "500", "700", "900"],
 });
 
 export const metadata: Metadata = {
@@ -25,11 +24,11 @@ export const metadata: Metadata = {
     google: '8amSq9TaQsJ0PbXU4C6IjkY-jrcCgleav',
   },
   title: {
-    default: "Tix تيكس | أفضل منصة تسوق أونلاين في مصر - ملابس ومستحضرات تجميل",
-    template: "%s | Tix تيكس",
+    default: "تيكس Tix | تسوق أونلاين في مصر - ملابس وإلكترونيات وتجميل",
+    template: "%s | تيكس Tix",
   },
   description:
-    "تيكس (tix) أفضل منصة تسوق إلكتروني في مصر. أفضل منصة لبيع الملابس والهدوم، ومستحضرات التجميل والكوزمتكس، والإلكترونيات والأجهزة المنزلية والعناية الشخصية. أسعار منافسة، دفع عند الاستلام، توصيل سريع خلال 1-3 أيام لجميع محافظات مصر، واستبدال وإرجاع خلال 14 يوم.",
+    "تيكس Tix منصة تسوق أونلاين في مصر: ملابس، مستحضرات تجميل، إلكترونيات وأجهزة منزلية بأسعار منافسة. توصيل لكل المحافظات خلال 1-3 أيام ودفع عند الاستلام.",
   keywords: [
     // أسماء المنصة بكل الصيغ
     "تيكس", "تكس", "tix", "Tix", "TIX", "منصة تيكس", "موقع تيكس", "شركة تيكس", "شركه تيكس", "tix egypt", "تيكس مصر", "موقع تيكس مصر",
@@ -42,28 +41,28 @@ export const metadata: Metadata = {
     // عام
     "تسوق اون لاين", "تسوق أونلاين مصر", "منتجات مصر", "شحن سريع مصر", "دفع عند الاستلام",
   ],
-  alternates: {
-    canonical: "https://tix-eg.com",
-  },
+  // مفيش canonical هنا: كل صفحة ليها رابطها الأساسي (lib/seo.ts)، ولو اتحط هنا
+  // كل الصفحات بتقول لجوجل إنها الصفحة الرئيسية.
   openGraph: {
     title: "Tix تيكس | أفضل منصة تسوق أونلاين في مصر",
     description:
       "أفضل منصة لبيع الملابس ومستحضرات التجميل والإلكترونيات في مصر — أسعار منافسة وتوصيل سريع ودفع عند الاستلام.",
     url: "https://tix-eg.com",
-    siteName: "Tix تيكس",
+    siteName: "تيكس Tix",
     locale: "ar_EG",
     type: "website",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "تيكس Tix" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Tix تيكس | أفضل منصة تسوق أونلاين في مصر",
     description: "أفضل منصة لبيع الملابس ومستحضرات التجميل والإلكترونيات في مصر",
+    images: ["/og.png"],
   },
   icons: {
     icon: [
-      { url: "/logo.svg", type: "image/svg+xml" },
       { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
-      { url: "/logo.png", type: "image/png", sizes: "512x512" },
+      { url: "/logo-512.png", type: "image/png", sizes: "512x512" },
     ],
     apple: "/apple-touch-icon.png",
   },
@@ -80,13 +79,21 @@ const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "OnlineStore",
+      "@type": ["OnlineStore", "Organization"],
       "@id": "https://tix-eg.com/#store",
       name: "تيكس",
       alternateName: ["tix", "Tix", "TIX", "تكس", "منصة تيكس", "موقع تيكس", "شركة تيكس", "شركه تيكس", "تيكس مصر", "موقع تيكس مصر", "تيكس الشرقية", "تيكس الزقازيق", "tix egypt"],
       url: "https://tix-eg.com",
       logo: "https://tix-eg.com/logo.png",
       image: "https://tix-eg.com/logo.png",
+      // حسابات تيكس الرسمية على السوشيال — بتساعد جوجل والـAI يربطوها بالموقع
+      sameAs: [
+        "https://www.facebook.com/tix.eg.co",
+        "https://www.instagram.com/tix.egypt",
+        "https://www.tiktok.com/@tix.egypt.com",
+        "https://www.youtube.com/@Tix-eg",
+        "https://www.linkedin.com/company/tix-eg/",
+      ],
       description:
         "تيكس (tix) أفضل منصة تسوق إلكتروني في مصر لبيع الملابس والهدوم ومستحضرات التجميل والكوزمتكس والإلكترونيات والأجهزة المنزلية، بأسعار منافسة، توصيل سريع خلال 1-3 أيام، ودفع عند الاستلام، مع إمكانية الاستبدال والإرجاع خلال 14 يوم.",
       slogan: "أفضل منصة تسوق أونلاين في مصر",
@@ -95,6 +102,16 @@ const structuredData = {
         { "@type": "AdministrativeArea", name: "الشرقية", alternateName: "Sharqia" },
         { "@type": "City", name: "الزقازيق", alternateName: "Zagazig" },
       ],
+      telephone: "+201070691673",
+      email: "support.tix.eg.com@gmail.com",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        telephone: "+201070691673",
+        email: "support.tix.eg.com@gmail.com",
+        areaServed: "EG",
+        availableLanguage: ["ar", "en"],
+      },
       currenciesAccepted: "EGP",
       paymentAccepted: "نقدي عند الاستلام، فيزا، محفظة إلكترونية",
       // سياسة الاستبدال والإرجاع — 14 يوم
@@ -104,6 +121,7 @@ const structuredData = {
         returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
         merchantReturnDays: 14,
         returnMethod: "https://schema.org/ReturnByMail",
+        merchantReturnLink: "https://tix-eg.com/return-policy",
       },
       // مدة التوصيل — من يوم إلى 3 أيام لكل محافظات مصر
       shippingDetails: {
@@ -112,7 +130,7 @@ const structuredData = {
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
           handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
-          transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
+          transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 2, unitCode: "DAY" },
         },
       },
       knowsAbout: [
@@ -136,7 +154,7 @@ const structuredData = {
         "@type": "SearchAction",
         target: {
           "@type": "EntryPoint",
-          urlTemplate: "https://tix-eg.com/products?search={search_term_string}",
+          urlTemplate: "https://tix-eg.com/products?q={search_term_string}",
         },
         "query-input": "required name=search_term_string",
       },
@@ -153,21 +171,38 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} dir={dir} suppressHydrationWarning>
       <head>
         {/* تسريع الاتصال بسيرفر الـAPI والصور — بيبدأ DNS/TCP/TLS بدري بدل ما يستنى أول طلب فعلي */}
-        <link rel="preconnect" href={API_BASE_URL} />
+        <link rel="preconnect" href={API_BASE_URL} crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://wsrv.nl" />
+        <link rel="preconnect" href="https://cdn.tix-eg.com" />
         <link rel="dns-prefetch" href={API_BASE_URL} />
+        {/* أمان: لو خدمة تصغير الصور (wsrv.nl) ماردّتش، نرجع للصورة الأصلية من cdn تلقائيًا */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.fb)return;var s=t.currentSrc||t.src||"";if(s.indexOf("wsrv.nl/")<0)return;try{var u=new URL(s).searchParams.get("url");if(!u)return;t.dataset.fb="1";t.removeAttribute("srcset");t.removeAttribute("sizes");t.src=u;}catch(_){}},true);`,
+          }}
+        />
+        {/* بعد كل نشر، أول زائر ممكن ياخد نسخة قديمة مخزّنة من الصفحة وملفاتها اتمسحت:
+            بنعيد تحميلها مرة واحدة فتيجي النسخة الجديدة بدل صفحة خطأ */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){function r(){try{var k="tix_reload",n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<60000)return;sessionStorage.setItem(k,n);location.reload()}catch(_){}}addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&(t.src||"").indexOf("/_next/static/")>0)r()},true);addEventListener("unhandledrejection",function(e){var x=e.reason;if(x&&x.name==="ChunkLoadError")r()})})();`,
+          }}
+        />
+        {/* ملف كل المنتجات بأسعارها (RSS)، لـ Google Merchant Center وأدوات الذكاء الاصطناعي */}
+        <link rel="alternate" type="application/rss+xml" title="تيكس Tix - منتجات" href="/feed.xml" />
         {/* بيانات منظّمة لمحركات البحث والـ AI */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        {/* Google Analytics */}
+        {/* Google Analytics — بعد ما الصفحة تخلص تحميل، علشان مايبطّأش أول عرض */}
         {GA_MEASUREMENT_ID && !GA_MEASUREMENT_ID.includes("XXXX") && (
           <>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
+              strategy="lazyOnload"
             />
-            <Script id="ga4-init" strategy="afterInteractive">
+            <Script id="ga4-init" strategy="lazyOnload">
               {`
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
@@ -177,22 +212,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Script>
           </>
         )}
-        {/* Microsoft Clarity */}
+        {/* Microsoft Clarity — بيبدأ مع أول حركة للزائر (لمس، سكرول، ماوس، كيبورد)، فمايبطّأش فتح الصفحة */}
         {CLARITY_ID && (
-          <Script id="ms-clarity" strategy="afterInteractive">
+          <Script id="ms-clarity" strategy="lazyOnload">
             {`
-              (function(c,l,a,r,i,t,y){
-                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-              })(window, document, "clarity", "script", "${CLARITY_ID}");
+              (function(){
+                var events=["pointerdown","touchstart","scroll","mousemove","keydown"];
+                function start(){
+                  events.forEach(function(e){window.removeEventListener(e,start)});
+                  (function(c,l,a,r,i,t,y){
+                    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                  })(window, document, "clarity", "script", "${CLARITY_ID}");
+                }
+                events.forEach(function(e){window.addEventListener(e,start,{passive:true})});
+              })();
             `}
           </Script>
         )}
       </head>
       <body className={`${tajawal.className} min-h-screen flex flex-col`} suppressHydrationWarning>
         <LanguageProvider initialLang={lang}>
-          <GoogleAuthProvider>
           <AuthProvider>
             <CartProvider>
               <WishlistProvider>
@@ -205,7 +246,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </WishlistProvider>
             </CartProvider>
           </AuthProvider>
-          </GoogleAuthProvider>
         </LanguageProvider>
       </body>
     </html>

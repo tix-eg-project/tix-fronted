@@ -1,12 +1,12 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Tag, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import api from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { t as tApi } from "@/utils/helpers";
 
-interface Offer {
+export interface Offer {
   id: number;
   name: string;
   image_url: string | null;
@@ -23,12 +23,20 @@ function getRemainingDays(endDate: string) {
   return days;
 }
 
-export default function OffersSection() {
+// initialOffers: العروض من السيرفر. undefined = السيرفر ماجابهاش، فبنجيبها من المتصفح.
+// لو جت من السيرفر، القسم بيظهر بشكله النهائي من أول لحظة (أو مايظهرش خالص لو مفيش عروض)
+// بدل مربعات تحميل بتختفي وتشد الصفحة لفوق.
+export default function OffersSection({ initialOffers }: { initialOffers?: Offer[] }) {
   const { t, lang, dir } = useLanguage();
-  const [offers, setOffers] = useState<Offer[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [offers, setOffers] = useState<Offer[]>(initialOffers ?? []);
+  const [loading, setLoading] = useState(initialOffers === undefined);
+  const skipFirstFetch = useRef(initialOffers !== undefined);
 
   useEffect(() => {
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
     api.get("/offers")
       .then((res) => {
         if (res.data.status) {

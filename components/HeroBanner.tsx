@@ -1,22 +1,30 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
+import imageLoader from "@/lib/imageLoader";
 import api from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 
-interface Banner {
+export interface Banner {
   id: string | number;
   title: string;
   subtitle?: string;
   description?: string;
   image?: string;
+  /** عرض ÷ ارتفاع صورة البانر، بيتحسب على السيرفر عشان الإطار يتحجز بمقاسه الصح من أول لحظة */
+  ratio?: number;
 }
 
 // Shape used for image banners until the first one loads and reports its own.
 const FALLBACK_IMAGE_RATIO = 3.4;
 
-export default function HeroBanner() {
+// initialBanners: من السيرفر. null = السيرفر ماقدرش يجيبها (نجيبها من المتصفح)، [] = مفيش بانرات مرفوعة
+export default function HeroBanner({ initialBanners = null }: { initialBanners?: Banner[] | null }) {
   const { t, lang } = useLanguage();
+  const fromServer = initialBanners !== null;
+  const serverHasBanners = fromServer && initialBanners.length > 0;
+  // أول تشغيل للـeffect مش محتاج يطلب البانرات لو السيرفر جابها بنفس اللغة
+  const skipFirstFetch = useRef(fromServer);
 
   const defaultBanners: Banner[] = useMemo(
     () => [
@@ -27,8 +35,10 @@ export default function HeroBanner() {
     [t],
   );
 
-  const [banners, setBanners] = useState<Banner[]>(defaultBanners);
-  const [usingDefault, setUsingDefault] = useState(true);
+  const [banners, setBanners] = useState<Banner[]>(serverHasBanners ? initialBanners : defaultBanners);
+  const [usingDefault, setUsingDefault] = useState(!serverHasBanners);
+  // لحد ما نعرف البانرات، بنحجز مكان بشكل البانر بدل النص الافتراضي عشان الصفحة ماتقفزش لما توصل
+  const [loaded, setLoaded] = useState(fromServer);
   const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {
@@ -37,6 +47,10 @@ export default function HeroBanner() {
   }, [defaultBanners, usingDefault]);
 
   useEffect(() => {
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
     async function fetchBanners() {
       try {
         const res = await api.get("/banners");
@@ -51,12 +65,20 @@ export default function HeroBanner() {
               image: b.image || undefined,
             }));
           if (validBanners.length > 0) {
-            setBanners(validBanners);
+            // نحتفظ بمقاس الصورة اللي عرفناه من السيرفر، عشان الإطار مايتغيرش لحظة لحد ما الصورة تتحمّل
+            setBanners((prev) =>
+              validBanners.map((b: Banner) => ({
+                ...b,
+                ratio: prev.find((p) => p.image && p.image === b.image)?.ratio,
+              })),
+            );
             setUsingDefault(false);
           }
         }
       } catch {
         // Keep default banners
+      } finally {
+        setLoaded(true);
       }
     }
     fetchBanners();
@@ -77,26 +99,28 @@ export default function HeroBanner() {
   const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
   const allBannersAreImages = banners.length > 0 && banners.every((b) => b.image);
   const knownRatios = banners
-    .map((b) => imageRatios[String(b.id)])
+    .map((b) => b.ratio || imageRatios[String(b.id)])
     .filter((r): r is number => !!r);
   // The tallest shape, so every banner fits whole and the frame keeps one
   // height across slides (no page jump every 5 seconds).
   const frameRatio = knownRatios.length > 0 ? Math.min(...knownRatios) : FALLBACK_IMAGE_RATIO;
 
+  const reserveFrame = !loaded || allBannersAreImages;
+
   return (
     <section
       className={`relative overflow-hidden mx-3 sm:mx-5 md:mx-8 mt-3 sm:mt-5 rounded-xl sm:rounded-2xl ${
-        allBannersAreImages ? "" : "h-[180px] sm:h-[260px] md:h-[340px] lg:h-[400px]"
+        reserveFrame ? "" : "h-[180px] sm:h-[260px] md:h-[340px] lg:h-[400px]"
       }`}
       style={{
-        ...(allBannersAreImages ? { aspectRatio: frameRatio } : {}),
-        background: currentBannerHasImage
+        ...(reserveFrame ? { aspectRatio: frameRatio } : {}),
+        background: currentBannerHasImage || !loaded
           ? "transparent"
           : "linear-gradient(125deg, #fb923c 0%, #f97316 35%, #ea580c 65%, #c2410c 100%)",
         transition: "background 0.7s ease",
       }}
     >
-      {!currentBannerHasImage && (
+      {loaded && !currentBannerHasImage && (
         <div
           className="absolute inset-0"
           style={{
@@ -105,7 +129,7 @@ export default function HeroBanner() {
         />
       )}
 
-      {banners.map((banner, index) => (
+      {loaded && banners.map((banner, index) => (
         <div
           key={banner.id}
           className="absolute inset-0 flex items-center justify-center text-center transition-all duration-700"
@@ -126,7 +150,8 @@ export default function HeroBanner() {
                   aria-hidden="true"
                   className={`absolute inset-x-0 h-1/2 ${edge === "top" ? "top-0" : "bottom-0"}`}
                   style={{
-                    backgroundImage: `url(${JSON.stringify(banner.image)})`,
+                    // نسخة مصغّرة كفاية للحواف الممطوطة بدل الصورة الأصلية (688KB)
+                    backgroundImage: `url(${JSON.stringify(imageLoader({ src: banner.image ?? "", width: 640 }))})`,
                     backgroundSize: "100% 5000%",
                     backgroundPosition: edge,
                     backgroundRepeat: "no-repeat",
@@ -140,6 +165,7 @@ export default function HeroBanner() {
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 95vw, 90vw"
                 className="object-contain"
                 priority={index === 0}
+                fetchPriority={index === 0 ? "high" : undefined}
                 onLoad={(e) => {
                   const { naturalWidth, naturalHeight } = e.currentTarget;
                   if (!naturalWidth || !naturalHeight) return;
@@ -169,7 +195,7 @@ export default function HeroBanner() {
         </div>
       ))}
 
-      {banners.length > 1 && (
+      {loaded && banners.length > 1 && (
         <div className="absolute bottom-3 sm:bottom-5 md:bottom-6 start-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-20">
           {banners.map((_, index) => (
             <button

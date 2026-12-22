@@ -1,71 +1,32 @@
-"use client";
-import { useState, useEffect } from "react";
-import ProductGrid from "@/components/ProductGrid";
-import { BadgePercent } from "lucide-react";
-import api from "@/lib/api";
-import { useLanguage } from "@/context/LanguageContext";
-import type { ProductCardProps } from "@/utils/Types/products";
+import type { Metadata } from "next";
+import OffersBrowser from "@/components/OffersBrowser";
+import { itemListLd } from "@/components/catalog/CatalogPage";
+import { getLang, getListing } from "@/lib/catalog";
+import { breadcrumbLd, jsonLd, pageMeta } from "@/lib/seo";
 
-export default function OffersPage() {
-  const { t, lang } = useLanguage();
-  const [products, setProducts] = useState<ProductCardProps[]>([]);
-  const [loading, setLoading] = useState(true);
+const title = "عروض وخصومات اليوم أونلاين في مصر | تيكس Tix";
+const description =
+  "عروض وخصومات تيكس Tix على الملابس والأحذية ومستحضرات التجميل والإلكترونيات، والسعر قبل وبعد الخصم على كل منتج. توصيل خلال 1-3 أيام ودفع عند الاستلام.";
 
-  useEffect(() => {
-    async function fetchOffers() {
-      try {
-        const res = await api.get("/product/discounted");
-        if (res.data.status) {
-          const data = Array.isArray(res.data.data) ? res.data.data : res.data.data?.data || [];
-          setProducts(
-            data.map(
-              (p: any): ProductCardProps => ({
-                id: String(p.id),
-                name: p.name,
-                price: p.price_after || p.price,
-                originalPrice: p.price_before,
-                image: p.images?.[0] || p.image || "/product-placeholder.jpg",
-                images: p.images,
-                discount: p.discount || 0,
-                rating: p.reviews?.average_rating || 0,
-                reviewsCount: p.reviews?.count || 0,
-                colors: p.colors,
-              }),
-            ),
-          );
-        }
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchOffers();
-  }, [lang]);
+export const metadata: Metadata = pageMeta({ title, description, path: "/offers" });
 
+export default async function OffersPage() {
+  const listing = await getListing("/product/discounted?", await getLang());
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 md:py-10">
-      <div className="rounded-2xl border border-divider rtl:bg-gradient-to-l ltr:bg-gradient-to-r from-dark to-dark-light text-white p-6 md:p-8 mb-8 overflow-hidden">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center flex-shrink-0">
-            <BadgePercent className="w-6 h-6 text-error" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-3xl md:text-4xl font-bold leading-tight">{t('offers.heroTitle')}</h1>
-            <p className="text-gray-200 mt-2 text-sm md:text-base">
-              {t('offers.heroSubtitle')}
-            </p>
-          </div>
-        </div>
-      </div>
-      {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <div key={i} className="skeleton h-72 rounded-xl" />
-          ))}
-        </div>
-      ) : (
-        <ProductGrid products={products} />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(breadcrumbLd([{ name: "الرئيسية", path: "/" }, { name: "العروض", path: "/offers" }])),
+        }}
+      />
+      {listing && listing.products.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd(itemListLd("العروض والخصومات", "/offers", listing, description)) }}
+        />
       )}
-    </div>
+      <OffersBrowser initialProducts={listing?.products} />
+    </>
   );
 }

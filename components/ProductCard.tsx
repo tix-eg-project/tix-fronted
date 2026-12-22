@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Image from "next/image";
+import imageLoader from "@/lib/imageLoader";
 import Link from "next/link";
 import { Heart, ShoppingCart, Star } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -32,6 +33,7 @@ export default function ProductCard({
   isFlashDeal = false,
   colors,
   source,
+  eager = false,
 }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
@@ -43,6 +45,8 @@ export default function ProductCard({
 
   const gallery = images && images.length > 0 ? images : [image];
   const [activeIndex, setActiveIndex] = useState(0);
+  // باقي الصور بتتحمل أول ما العميل يقف على الكارت بالماوس أو يلمسه
+  const [hovered, setHovered] = useState(false);
   const hoverTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Picking a color swatch previews that color's photo instead of the
@@ -57,6 +61,7 @@ export default function ProductCard({
   };
 
   const startHoverCycle = () => {
+    setHovered(true);
     if (selectedColor || gallery.length <= 1) return;
     hoverTimer.current = setInterval(() => {
       setActiveIndex((i) => (i + 1) % gallery.length);
@@ -113,6 +118,7 @@ export default function ProductCard({
           className={`relative w-full bg-white overflow-hidden ${isFlashDeal ? "aspect-square" : "aspect-[4/5]"}`}
           onMouseEnter={startHoverCycle}
           onMouseLeave={stopHoverCycle}
+          onTouchStart={() => setHovered(true)}
         >
           {selectedColor ? (
             /* لون متاختار — صورة ثابتة بتاعته بدل الجاليري */
@@ -123,7 +129,7 @@ export default function ProductCard({
                   alt={`${productName} - ${selectedColor.name}`}
                   fill
                   className="object-contain"
-                  sizes="25vw"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 />
               </div>
             </div>
@@ -132,11 +138,11 @@ export default function ProductCard({
               {/* اللاب/الديسك توب — تبديل تلقائي بالـ hover */}
               <div className="hidden lg:block absolute inset-0 p-1.5">
                 <div className="relative w-full h-full">
-                  {gallery.map((img, i) => (
+                  {(hovered ? gallery : gallery.slice(0, 1)).map((img, i) => (
                     <Image
                       key={`fg-${i}`}
-                      src={img || "/product-placeholder.jpg"}
-                      alt={i === 0 ? productName : ""}
+                      src={img || "/pl1.jpg"}
+                      alt={i === 0 ? productName : `${productName} - ${i + 1}`}
                       aria-hidden={i !== 0}
                       fill
                       className="object-contain"
@@ -144,7 +150,7 @@ export default function ProductCard({
                         opacity: i === activeIndex ? 1 : 0,
                         transition: `opacity ${FADE_MS}ms ease-in-out`,
                       }}
-                      sizes="25vw"
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     />
                   ))}
                 </div>
@@ -158,14 +164,18 @@ export default function ProductCard({
                 {gallery.map((img, i) => (
                   <div key={`m-${i}`} className="w-full h-full flex-shrink-0 snap-center p-1">
                     <div className="relative w-full h-full">
-                      <Image
-                        src={img || "/product-placeholder.jpg"}
-                        alt={i === 0 ? productName : ""}
-                        aria-hidden={i !== 0}
-                        fill
-                        className="object-contain"
-                        sizes="(max-width: 640px) 100vw, 33vw"
-                      />
+                      {(i === 0 || hovered) && (
+                        <Image
+                          src={img || "/pl1.jpg"}
+                          alt={i === 0 ? productName : `${productName} - ${i + 1}`}
+                          aria-hidden={i !== 0}
+                          fill
+                          className="object-contain"
+                          sizes="(max-width: 640px) 50vw, 33vw"
+                          loading={eager && i === 0 ? "eager" : "lazy"}
+                          fetchPriority={eager && i === 0 ? "high" : undefined}
+                        />
+                      )}
                     </div>
                   </div>
                 ))}
@@ -192,7 +202,9 @@ export default function ProductCard({
           )}
           <button
             onClick={handleToggleWishlist}
-            className="absolute top-2 end-2 p-1 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-colors z-10 shadow-sm"
+            aria-label={wishlisted ? t("product.inWishlist") : t("product.addToWishlist")}
+            aria-pressed={wishlisted}
+            className="absolute top-2 end-2 p-1.5 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-colors z-10 shadow-sm"
           >
             <Heart className={`w-3.5 h-3.5 ${wishlisted ? "fill-red-600 text-red-600" : "text-red-600"}`} />
           </button>
@@ -226,7 +238,7 @@ export default function ProductCard({
                   style={
                     color.code
                       ? { backgroundColor: color.code }
-                      : { backgroundImage: `url(${color.image || "/product-placeholder.jpg"})` }
+                      : { backgroundImage: `url(${color.image ? imageLoader({ src: color.image, width: 64 }) : "/pl1.jpg"})` }
                   }
                 />
               ))}
@@ -236,10 +248,10 @@ export default function ProductCard({
             </div>
           )}
           <div className="mt-auto">
-            <div className="flex items-center gap-2 mb-2.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-2.5">
               <span className={`font-bold text-base sm:text-lg ${discountPct > 0 ? "text-red-600" : "text-black"}`}>{formatCurrency(price)}</span>
               {originalPrice && originalPrice > price && (
-                <span className="line-through text-xs text-gray-400">{formatCurrency(originalPrice)}</span>
+                <span className="price-old text-sm font-semibold text-gray-600">{formatCurrency(originalPrice)}</span>
               )}
             </div>
             <Button

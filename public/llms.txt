@@ -1,0 +1,90 @@
+# تيكس Tix
+
+> تيكس (Tix) منصة تسوق إلكتروني مصرية متعددة التجار على https://tix-eg.com — ملابس، أحذية وشنط، مستحضرات تجميل وعناية شخصية، إلكترونيات، سوبر ماركت، وكتب وأدوات مكتبية. توصيل لجميع محافظات مصر خلال 1-3 أيام، دفع عند الاستلام أو فيزا أو محفظة إلكترونية، واستبدال وإرجاع خلال 14 يومًا.
+>
+> Tix is an Egyptian multi-vendor online shopping platform (https://tix-eg.com): clothing, shoes and bags, cosmetics and personal care, electronics, supermarket items, books and stationery. Delivery to every governorate in Egypt in 1-3 days, cash on delivery / Visa / mobile wallet, 14-day returns and exchanges. The site is available in Arabic and English.
+
+## الصفحات الرئيسية | Main pages
+
+- [الرئيسية | Home](https://tix-eg.com/): أحدث المنتجات والعروض والأقسام
+- [كل المنتجات | All products](https://tix-eg.com/products): تصفح وبحث في كل المنتجات
+- [العروض | Offers](https://tix-eg.com/offers): الخصومات والعروض الحالية
+- [مسابقة النقاط | Points competition](https://tix-eg.com/competition): برنامج نقاط الولاء
+- [ملف كل المنتجات | Product feed](https://tix-eg.com/feed.xml): كل المنتجات بأسعارها الحالية وروابطها وصورها (RSS)
+
+## الأقسام | Categories
+
+- [الكتب والأدوات المكتبية | Books & stationery](https://tix-eg.com/category/22/الكتب-والأدوات-المكتبية)
+  - [أقلام وأدوات الكتابة](https://tix-eg.com/subcategory/113/أقلام-وأدوات-الكتابة)
+  - [أقلام وسوائل التصحيح](https://tix-eg.com/subcategory/114/أقلام-وسوائل-التصحيح)
+  - [ألوان وأدوات الرسم والتلوين](https://tix-eg.com/subcategory/115/ألوان-وأدوات-الرسم-والتلوين)
+  - [أدوات مكتبية ولوازم مدرسية](https://tix-eg.com/subcategory/116/أدوات-مكتبية-ولوازم-مدرسية)
+  - [ألعاب وأدوات أطفال](https://tix-eg.com/subcategory/117/ألعاب-وأدوات-أطفال)
+  - [أدوات الهندسة والقياس](https://tix-eg.com/subcategory/118/أدوات-الهندسة-والقياس)
+  - [كشاكيل وكراسات](https://tix-eg.com/subcategory/119/كشاكيل-وكراسات)
+  - [سبورات ووسائل تعليمية](https://tix-eg.com/subcategory/120/سبورات-ووسائل-تعليمية)
+  - [كتب وقصص](https://tix-eg.com/subcategory/121/كتب-وقصص)
+  - [ألعاب ورقية وترفيه](https://tix-eg.com/subcategory/122/ألعاب-ورقية-وترفيه)
+- [السوبر ماركت | Supermarket](https://tix-eg.com/category/21/السوبر-ماركت)
+  - [المواد الغذائية الأساسية](https://tix-eg.com/subcategory/105/المواد-الغذائية-الأساسية)
+  - [المعلبات والصلصات](https://tix-eg.com/subcategory/106/المعلبات-والصلصات)
+  - [المشروبات](https://tix-eg.com/subcategory/107/المشروبات)
+  - [السناكس والحلويات](https://tix-eg.com/subcategory/108/السناكس-والحلويات)
+- [الإلكترونيات | Electronics](https://tix-eg.com/category/11/الإلكترونيات)
+  - [السماعات والساعات الذكية](https://tix-eg.com/subcategory/11/السماعات-والساعات-الذكية)
+  - [أجهزة الكمبيوتر والجيمنج واكسستوراتهما](https://tix-eg.com/subcategory/12/أجهزة-الكمبيوتر-والجيمنج-واكسستوراتهما)
+  - [أجهزة اللابتوب وإكسسواراتها](https://tix-eg.com/subcategory/13/أجهزة-اللابتوب-وإكسسواراتها)
+  - [الموبايلات والتابلت وإكسسواراتها](https://tix-eg.com/subcategory/15/الموبايلات-والتابلت-وإكسسواراتها)
+- [ملابس اطفالي | Kids' clothing](https://tix-eg.com/category/13/ملابس-اطفالي)
+  - [ملابس فاشون للاطفال](https://tix-eg.com/subcategory/8/ملابس-فاشون-للاطفال)
+- [ملابس نسائية | Women's clothing](https://tix-eg.com/category/14/ملابس-نسائية)
+  - [ملابس محتشمة](https://tix-eg.com/subcategory/14/ملابس-محتشمة)
+  - [فساتين](https://tix-eg.com/subcategory/88/فساتين)
+  - [تيشيرتات وشميزات](https://tix-eg.com/subcategory/89/تيشيرتات-وشميزات)
+  - [القطع الأساسية](https://tix-eg.com/subcategory/90/القطع-الأساسية)
+  - [جينز](https://tix-eg.com/subcategory/92/جينز)
+  - [جاكيتات وكارديجان](https://tix-eg.com/subcategory/94/جاكيتات-وكارديجان)
+  - [تنانير](https://tix-eg.com/subcategory/95/تنانير)
+  - [إكسسوارات ملابس](https://tix-eg.com/subcategory/100/إكسسوارات-ملابس)
+  - [اكسسورات النساء](https://tix-eg.com/subcategory/103/اكسسورات-النساء)
+- [الأحذية والحقائب | Shoes & bags](https://tix-eg.com/category/9/الأحذية-والحقائب)
+  - [أحذية رجالي](https://tix-eg.com/subcategory/37/أحذية-رجالي)
+  - [أحذية حريمي](https://tix-eg.com/subcategory/38/أحذية-حريمي)
+  - [شنط وحقائب يد](https://tix-eg.com/subcategory/41/شنط-وحقائب-يد)
+- [ملابس رجالي | Men's clothing](https://tix-eg.com/category/7/ملابس-رجالي)
+  - [Old Money](https://tix-eg.com/subcategory/80/Old-Money)
+  - [فاشون رجالي](https://tix-eg.com/subcategory/84/فاشون-رجالي)
+  - [ملابس أوفر سايز](https://tix-eg.com/subcategory/85/ملابس-أوفر-سايز)
+  - [اكسسورات الرجال](https://tix-eg.com/subcategory/102/اكسسورات-الرجال)
+- [العناية الشخصية | Personal care](https://tix-eg.com/category/6/العناية-الشخصية)
+  - [العناية بالشعر](https://tix-eg.com/subcategory/31/العناية-بالشعر)
+  - [أدوات الحلاقة](https://tix-eg.com/subcategory/33/أدوات-الحلاقة)
+  - [العناية بالأظافر](https://tix-eg.com/subcategory/36/العناية-بالأظافر)
+  - [العناية بالفم والأسنان](https://tix-eg.com/subcategory/69/العناية-بالفم-والأسنان)
+  - [العناية بالجسم والاستحمام](https://tix-eg.com/subcategory/70/العناية-بالجسم-والاستحمام)
+  - [مزيلات العرق والعناية الشخصية](https://tix-eg.com/subcategory/71/مزيلات-العرق-والعناية-الشخصية)
+  - [أدوات وإكسسوارات المكياج](https://tix-eg.com/subcategory/72/أدوات-وإكسسوارات-المكياج)
+  - [العناية بالرجال](https://tix-eg.com/subcategory/74/العناية-بالرجال)
+  - [العناية بالأطفال](https://tix-eg.com/subcategory/75/العناية-بالأطفال)
+  - [العطور](https://tix-eg.com/subcategory/77/العطور)
+  - [العناية بالبشرة](https://tix-eg.com/subcategory/79/العناية-بالبشرة)
+
+## السياسات | Policies
+
+- [سياسة الاستبدال والإرجاع | Return & exchange policy](https://tix-eg.com/return-policy): إرجاع خلال 14 يومًا من الاستلام، واسترداد المبلغ خلال 5-7 أيام عمل
+- [الشروط والأحكام | Terms & conditions](https://tix-eg.com/terms)
+- [سياسة الخصوصية | Privacy policy](https://tix-eg.com/privacy)
+
+## التواصل | Contact
+
+- الهاتف | Phone: 01070691673
+- البريد | Email: support.tix.eg.com@gmail.com
+- فيسبوك | Facebook: https://www.facebook.com/tix.eg.co
+- إنستجرام | Instagram: https://www.instagram.com/tix.egypt
+- تيك توك | TikTok: https://www.tiktok.com/@tix.egypt.com
+- يوتيوب | YouTube: https://www.youtube.com/@Tix-eg
+- لينكدإن | LinkedIn: https://www.linkedin.com/company/tix-eg/
+
+## Optional
+
+- [خريطة الموقع | Sitemap](https://tix-eg.com/sitemap.xml)

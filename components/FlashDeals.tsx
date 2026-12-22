@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import ProductCard from "./ProductCard";
 import { Zap, ChevronRight, ChevronLeft } from "lucide-react";
 import api from "@/lib/api";
@@ -58,35 +58,51 @@ function useViewportSlides() {
   return slides;
 }
 
-export default function FlashDeals() {
+function isActiveFlash(offer: any): boolean {
+  return !!offer && Array.isArray(offer.products) && offer.products.length > 0;
+}
+
+function mapFlashProducts(offer: any): ProductCardProps[] {
+  return offer.products.map((p: any) => ({
+    id: String(p.id),
+    name: p.name,
+    price: p.price_after ?? p.price,
+    originalPrice: p.price_before,
+    image: p.images?.[0] || p.image || "/pl1.jpg",
+    images: p.images,
+    discount: p.discount || 0,
+    rating: p.reviews?.average_rating || 0,
+    reviewsCount: p.reviews?.count || 0,
+  }));
+}
+
+// initialOffer: عرض الفلاش من السيرفر. undefined = السيرفر ماجابوش (بنجيبه من المتصفح)،
+// null = مفيش عرض فلاش. لو جه من السيرفر القسم بيظهر من أول لحظة بدل ما يدخل فجأة ويزق الصفحة.
+export default function FlashDeals({ initialOffer }: { initialOffer?: any }) {
   const { t, lang, dir } = useLanguage();
-  const [products, setProducts] = useState<ProductCardProps[]>([]);
-  const [endSeconds, setEndSeconds] = useState<number | null>(null);
+  const initialActive = initialOffer !== undefined && isActiveFlash(initialOffer);
+  const [products, setProducts] = useState<ProductCardProps[]>(initialActive ? mapFlashProducts(initialOffer) : []);
+  const [endSeconds, setEndSeconds] = useState<number | null>(
+    initialActive && typeof initialOffer.remaining_seconds === "number" ? initialOffer.remaining_seconds : null,
+  );
+  const skipFirstFetch = useRef(initialOffer !== undefined);
   const countdown = useCountdown(endSeconds);
   const viewportSlides = useViewportSlides();
   const fitsInRow = products.length <= Math.floor(viewportSlides);
 
   useEffect(() => {
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
     async function fetchFlash() {
       try {
         // /flash-sale بيرجّع بس العرض اللي نوعه "فلاش" من الداشبورد
         const response = await api.get("/flash-sale");
         const offer = response.data?.data;
-        if (response.data?.status && offer && Array.isArray(offer.products) && offer.products.length > 0) {
+        if (response.data?.status && isActiveFlash(offer)) {
           setEndSeconds(typeof offer.remaining_seconds === "number" ? offer.remaining_seconds : null);
-          setProducts(
-            offer.products.map((p: any) => ({
-              id: String(p.id),
-              name: p.name,
-              price: p.price_after ?? p.price,
-              originalPrice: p.price_before,
-              image: p.images?.[0] || p.image || "/product-placeholder.jpg",
-              images: p.images,
-              discount: p.discount || 0,
-              rating: p.reviews?.average_rating || 0,
-              reviewsCount: p.reviews?.count || 0,
-            })),
-          );
+          setProducts(mapFlashProducts(offer));
           return;
         }
       } catch {

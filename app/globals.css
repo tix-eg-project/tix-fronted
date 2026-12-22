@@ -330,3 +330,10 @@
     text-wrap: balance;
   }
 }
+
+/* السعر القبل الخصم: خط أحمر مستقيم */
+.price-old {
+  text-decoration-line: line-through;
+  text-decoration-color: #ef4444;
+  text-decoration-thickness: 2px;
+}

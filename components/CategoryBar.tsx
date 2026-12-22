@@ -6,6 +6,7 @@ import type { CategoryNavItem } from "@/utils/Types/navigation";
 import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { t as tApi } from "@/utils/helpers";
+import { catalogHref } from "@/lib/catalogPath";
 
 export default function CategoryBar() {
   const { t, lang, dir } = useLanguage();
@@ -108,7 +109,7 @@ export default function CategoryBar() {
   const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
 
   return (
-    <section className="bg-white border-b border-gray-100">
+    <nav aria-label={lang === "en" ? "Categories" : "الأقسام"} className="bg-white border-b border-gray-100">
       <div className="container mx-auto px-4 relative">
         {canScrollPrev && (
           <button
@@ -151,7 +152,7 @@ export default function CategoryBar() {
           {categories.map((category) => (
             <Link
               key={category.id}
-              href={`/products?category=${category.slug || category.id}`}
+              href={usingFallback ? "/products" : catalogHref("category", category.id, category.name, lang)}
               className="relative text-sm font-medium whitespace-nowrap text-gray-600 hover:text-black focus-visible:text-black active:text-black transition-colors pb-1 after:content-[''] after:absolute after:start-0 after:bottom-0 after:h-0.5 after:w-0 after:bg-black after:transition-all after:duration-300 after:ease-out hover:after:w-full"
             >
               {category.name}
@@ -159,6 +160,6 @@ export default function CategoryBar() {
           ))}
         </div>
       </div>
-    </section>
+    </nav>
   );
 }

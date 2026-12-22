@@ -1,159 +1,70 @@
-"use client";
-import { useState, useEffect, useCallback } from "react";
-import { useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { Tag } from "lucide-react";
-import api from "@/lib/api";
-import ProductCard from "@/components/ProductCard";
-import { useLanguage } from "@/context/LanguageContext";
-import { usePageTitle } from "@/utils/usePageTitle";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import CategoryListing from "@/components/catalog/CategoryListing";
+import ListingInfo from "@/components/catalog/ListingInfo";
+import { faqLd, itemListLd } from "@/components/catalog/CatalogPage";
+import { apiGet, getLang, getListing, listingEndpoint } from "@/lib/catalog";
+import { listingCopy } from "@/lib/catalogCopy";
+import { breadcrumbLd, jsonLd, pageMeta } from "@/lib/seo";
+import { t as tApi } from "@/utils/helpers";
 
-const PER_PAGE = 10;
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ name?: string }>;
+};
 
-export default function BrandPage() {
-  const { t, lang } = useLanguage();
-  const params = useParams();
-  const searchParams = useSearchParams();
-  const brandId = params.id as string;
-  const brandName = decodeURIComponent(searchParams.get("name") || "");
+// براند بمنتج أو اتنين صفحته ضعيفة، فمابتتفهرسش (نفس الحد في app/sitemap.ts)
+const MIN_PRODUCTS = 5;
 
-  const [products, setProducts] = useState<any[]>([]);
-  const [pagination, setPagination] = useState<{ current_page: number; last_page: number; total: number } | null>(null);
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+async function load({ params, searchParams }: Props) {
+  const { id } = await params;
+  const lang = await getLang();
+  const [json, listing] = await Promise.all([
+    apiGet("/brands", lang, 3600),
+    getListing(listingEndpoint("brand", id), lang),
+  ]);
+  const brands: any[] | undefined = Array.isArray(json?.data) ? json.data : undefined;
+  const brand = brands?.find((b) => String(b.id) === id);
+  if (brands && !brand) notFound();
+  const name = tApi(brand?.name, lang) || (await searchParams).name || (lang === "en" ? "Brand" : "البراند");
+  const total = listing?.pagination?.total ?? listing?.products.length ?? 0;
+  const copy = listingCopy({ name, isBrand: true, total, brands: [], children: [], returnable: false, lang });
+  return { id, lang, name, total, listing, copy, path: `/brand/${id}` };
+}
 
-  const fetchProducts = useCallback(async (p: number) => {
-    try {
-      setLoading(true);
-      const res = await api.get(`/brands/${brandId}/products?page=${p}&per_page=${PER_PAGE}`);
-      if (res.data.status) {
-        const list: any[] = Array.isArray(res.data.data) ? res.data.data : [];
-        setProducts(
-          list.map((item: any) => ({
-            id: String(item.id),
-            name: item.name,
-            price: item.price_after ?? item.price,
-            originalPrice: item.price_before,
-            image: item.images?.[0] || "/product-placeholder.jpg",
-            images: item.images,
-            discount: item.discount || 0,
-            rating: item.avg_rating || 0,
-            reviewsCount: item.reviews_count || 0,
-            colors: item.colors,
-          }))
-        );
-        if (res.data.pagination) setPagination(res.data.pagination);
-      }
-    } catch {
-      // silent
-    } finally {
-      setLoading(false);
-    }
-  }, [brandId, lang]);
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { copy, path, total, listing } = await load(props);
+  return pageMeta({ title: copy.title, description: copy.description, path, index: !listing || total >= MIN_PRODUCTS });
+}
 
-  useEffect(() => {
-    setPage(1);
-    fetchProducts(1);
-  }, [brandId, lang]);
-
-  const handlePageChange = (p: number) => {
-    setPage(p);
-    fetchProducts(p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const displayName = brandName || t('brand.defaultBrandName');
-  usePageTitle(brandName);
-
+export default async function BrandPage(props: Props) {
+  const { id, lang, name, listing, copy, path } = await load(props);
+  const crumbs = [{ name: lang === "en" ? "Home" : "الرئيسية", path: "/" }, { name, path }];
+  const hasProducts = !!listing && listing.products.length > 0;
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm mb-6 text-text-muted">
-        <Link href="/" className="hover:text-text transition-colors">{t('header.home')}</Link>
-        <span>/</span>
-        <span className="text-text">{displayName}</span>
-      </nav>
-
-      {/* Brand Header */}
-      <div className="card p-6 mb-8 flex items-center gap-4">
-        <div className="bg-primary/10 w-14 h-14 rounded-2xl flex items-center justify-center shrink-0">
-          <Tag className="w-7 h-7 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold">{displayName}</h1>
-          {pagination && (
-            <p className="text-text-muted text-sm mt-0.5">{pagination.total} {t('brand.productUnit')}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Products Grid */}
-      {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {Array.from({ length: PER_PAGE }).map((_, i) => (
-            <div key={i} className="skeleton aspect-[3/4] rounded-xl" />
-          ))}
-        </div>
-      ) : products.length > 0 ? (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbLd(crumbs)) }} />
+      {hasProducts && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} {...product} />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {pagination && pagination.last_page > 1 && (
-            <div className="flex justify-center items-center gap-2 mt-10">
-              <button
-                onClick={() => handlePageChange(page - 1)}
-                disabled={page === 1}
-                className="px-4 py-2 rounded-xl border border-border text-sm font-medium disabled:opacity-40 hover:border-primary hover:text-primary transition-colors"
-              >
-                {t('common.previous')}
-              </button>
-
-              {Array.from({ length: pagination.last_page }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === pagination.last_page || Math.abs(p - page) <= 1)
-                .reduce<(number | "...")[]>((acc, p, idx, arr) => {
-                  if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push("...");
-                  acc.push(p);
-                  return acc;
-                }, [])
-                .map((p, i) =>
-                  p === "..." ? (
-                    <span key={`dots-${i}`} className="px-2 text-text-muted">…</span>
-                  ) : (
-                    <button
-                      key={p}
-                      onClick={() => handlePageChange(p as number)}
-                      className={`w-9 h-9 rounded-xl text-sm font-medium transition-colors ${
-                        page === p
-                          ? "bg-primary text-white"
-                          : "border border-border hover:border-primary hover:text-primary"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  )
-                )}
-
-              <button
-                onClick={() => handlePageChange(page + 1)}
-                disabled={page === pagination.last_page}
-                className="px-4 py-2 rounded-xl border border-border text-sm font-medium disabled:opacity-40 hover:border-primary hover:text-primary transition-colors"
-              >
-                {t('common.next')}
-              </button>
-            </div>
-          )}
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(itemListLd(name, path, listing, copy.description)) }} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd(copy.faqs)) }} />
         </>
-      ) : (
-        <div className="text-center py-20 text-text-muted">
-          <Tag className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <p className="text-lg">{t('brand.noProductsForBrand')}</p>
-        </div>
       )}
-    </div>
+      <CategoryListing
+        key={id}
+        name={name}
+        endpoint={listingEndpoint("brand", id)}
+        crumbs={crumbs}
+        initialProducts={listing?.products}
+        initialPagination={listing?.pagination}
+      />
+      {hasProducts && (
+        <ListingInfo
+          heading={lang === "en" ? `About ${name} products` : `عن منتجات ${name}`}
+          copy={copy}
+          faqTitle={lang === "en" ? "Common questions" : "أسئلة شائعة"}
+        />
+      )}
+    </>
   );
 }
