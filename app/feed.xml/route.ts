@@ -1,9 +1,10 @@
 // ملف المنتجات لـ Google Merchant Center (ظهور مجاني في تبويب Shopping وجوجل صور).
 // نفس الملف بيشتغل كـ RSS، فأدوات الذكاء الاصطناعي تعرف المنتجات الجديدة.
 // الرابط: https://tix-eg.com/feed.xml
-import { FEED_REVALIDATE, SITE_URL, getAllProducts } from "@/lib/productFeed";
+import { SITE_URL, getAllProducts } from "@/lib/productFeed";
 
-export const revalidate = 3600; // = FEED_REVALIDATE
+// الملف بيتبني وقت الطلب علشان الأسعار تبقى الحالية.
+export const dynamic = "force-dynamic";
 
 const esc = (s: string) =>
   s
@@ -16,7 +17,7 @@ const esc = (s: string) =>
 const money = (n: number) => `${n.toFixed(2)} EGP`;
 
 export async function GET() {
-  const products = await getAllProducts();
+  const products = await getAllProducts({ fresh: true });
   if (!products) {
     // ماننشرش ملف فاضي أو ناقص: Merchant Center هيعيد المحاولة.
     return new Response("Product feed temporarily unavailable", {
@@ -60,7 +61,7 @@ export async function GET() {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": `public, max-age=0, s-maxage=${FEED_REVALIDATE}`,
+      "Cache-Control": "no-store",
     },
   });
 }

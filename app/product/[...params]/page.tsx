@@ -26,9 +26,12 @@ function stripHtml(value: unknown, lang: 'ar' | 'en' = 'ar'): string {
 // cache(): generateMetadata and the page share one fetch instead of two.
 const getProduct = cache(async (id: string, lang: string) => {
   try {
-    const res = await fetch(`${API_URL}/api/products/${id}`, {
+    // السعر في الصفحة اللي جوجل بيقراها لازم يكون الحالي: كاش Next وكاش سيرفر
+    // لوحة التحكم كانوا بيرجّعوا النسخة القديمة لأول زائر. الرقم بيتغير كل دقيقة.
+    const minute = Math.floor(Date.now() / 60_000)
+    const res = await fetch(`${API_URL}/api/products/${id}?t=${minute}`, {
       headers: { 'Accept-Language': lang, lang, Accept: 'application/json' },
-      next: { revalidate: 60 },
+      cache: 'no-store',
     })
     if (res.status === 404) return 'missing'
     if (!res.ok) return null
