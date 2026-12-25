@@ -30,11 +30,13 @@ export const plain = (html: unknown): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-async function fetchPage(page: number): Promise<any | null> {
+// fresh: من غير أي كاش (ملف Merchant Center فيه أسعار، فلازم تكون الحالية).
+async function fetchPage(page: number, fresh: boolean): Promise<any | null> {
   try {
-    const res = await fetch(`${API_URL}/api/products?per_page=${PER_PAGE}&page=${page}`, {
+    const bust = fresh ? `&t=${Math.floor(Date.now() / 60_000)}` : "";
+    const res = await fetch(`${API_URL}/api/products?per_page=${PER_PAGE}&page=${page}${bust}`, {
       headers: { Accept: "application/json", lang: "ar", "Accept-Language": "ar" },
-      next: { revalidate: FEED_REVALIDATE },
+      ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: FEED_REVALIDATE } }),
       signal: AbortSignal.timeout(20000),
     });
     return res.ok ? await res.json() : null;
@@ -44,11 +46,11 @@ async function fetchPage(page: number): Promise<any | null> {
 }
 
 /** كل المنتجات، أو null لو أي صفحة فشلت (علشان مانطلعش قايمة ناقصة). */
-export async function getAllProducts(): Promise<FeedProduct[] | null> {
-  const first = await fetchPage(1);
+export async function getAllProducts({ fresh = false } = {}): Promise<FeedProduct[] | null> {
+  const first = await fetchPage(1, fresh);
   if (!first || !Array.isArray(first.data)) return null;
   const last = Number(first.pagination?.last_page) || 1;
-  const rest = await Promise.all(Array.from({ length: last - 1 }, (_, i) => fetchPage(i + 2)));
+  const rest = await Promise.all(Array.from({ length: last - 1 }, (_, i) => fetchPage(i + 2, fresh)));
   if (rest.some((p) => !p || !Array.isArray(p.data))) return null;
 
   const seen = new Set<string>();
