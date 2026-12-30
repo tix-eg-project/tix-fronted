@@ -17,6 +17,7 @@ function toCartItem(item: any): CartItem {
     variant_item_id: item.product?.variant_item?.id,
     selections: item.product?.variant_item?.selections || [],
     pointsPrice: item.product?.points_price ?? null,
+    maxQuantity: typeof item.max_quantity === "number" ? item.max_quantity : null,
   };
 }
 
@@ -165,7 +166,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       offerId?: number | string | null,
       options?: AddToCartOptions,
     ): Promise<AddToCartResult> => {
-      if (!hasToken()) {
+      const addAsGuest = async (): Promise<AddToCartResult> => {
         const pid = Number(productId);
         const vid = variantItemId ? Number(variantItemId) : null;
         const wanted = Math.min(MAX_QTY, Math.max(1, Math.floor(quantity) || 1));
@@ -192,50 +193,59 @@ export function CartProvider({ children }: { children: ReactNode }) {
         writeGuest(lines);
         await loadGuestItems();
         return result;
-      }
+      };
 
-      if (!offerId) {
-        let items: CartItem[] | null = loadedRef.current ? itemsRef.current : null;
-        if (!items) {
-          try {
-            items = await loadItems();
-          } catch {
-            items = null;
+      if (!hasToken()) return addAsGuest();
+
+      try {
+        if (!offerId) {
+          let items: CartItem[] | null = loadedRef.current ? itemsRef.current : null;
+          if (!items) {
+            try {
+              items = await loadItems();
+            } catch {
+              items = null;
+            }
+          }
+          const existing = items?.find((i) => sameLine(i, Number(productId), variantItemId ? Number(variantItemId) : null));
+          if (existing) {
+            const wanted = Math.min(MAX_QTY, Math.max(1, Math.floor(quantity) || 1));
+            if (!options?.setQuantity || wanted === existing.quantity) {
+              return { outcome: "already", quantity: existing.quantity };
+            }
+            await api.put(`/cart/${existing.id}`, { quantity: wanted });
+            await refreshCart();
+            return { outcome: "updated", quantity: wanted };
           }
         }
-        const existing = items?.find((i) => sameLine(i, Number(productId), variantItemId ? Number(variantItemId) : null));
-        if (existing) {
-          const wanted = Math.min(MAX_QTY, Math.max(1, Math.floor(quantity) || 1));
-          if (!options?.setQuantity || wanted === existing.quantity) {
-            return { outcome: "already", quantity: existing.quantity };
-          }
-          await api.put(`/cart/${existing.id}`, { quantity: wanted });
-          await refreshCart();
-          return { outcome: "updated", quantity: wanted };
+
+        const formData = new FormData();
+        formData.append("product_id", String(productId));
+        formData.append("quantity", String(quantity));
+        if (variantItemId) {
+          formData.append("product_variant_item_id", String(variantItemId));
         }
-      }
+        if (offerId) {
+          formData.append("offer_id", String(offerId));
+        }
 
-      const formData = new FormData();
-      formData.append("product_id", String(productId));
-      formData.append("quantity", String(quantity));
-      if (variantItemId) {
-        formData.append("product_variant_item_id", String(variantItemId));
-      }
-      if (offerId) {
-        formData.append("offer_id", String(offerId));
-      }
+        const response = await api.post("/cart/add", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
 
-      const response = await api.post("/cart/add", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+        if (!response.data.status) {
+          // Never report a refused add as added.
+          throw Object.assign(new Error(response.data.message || "add to cart failed"), { response: { data: response.data } });
+        }
+        await refreshCart();
 
-      if (!response.data.status) {
-        // Never report a refused add as added.
-        throw Object.assign(new Error(response.data.message || "add to cart failed"), { response: { data: response.data } });
+        return { outcome: "added", quantity };
+      } catch (err: any) {
+        // The saved login was dead (lib/api signed the browser out on the
+        // 401): the tap still counts, in the visitor cart.
+        if (err?.response?.status === 401 && !hasToken()) return addAsGuest();
+        throw err;
       }
-      await refreshCart();
-
-      return { outcome: "added", quantity };
     },
     [refreshCart, loadItems, loadGuestItems],
   );
@@ -261,7 +271,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const updateQuantity = useCallback(
     async (cartId: number | string, qty: number) => {
       if (qty < 1) return;
-      const clampedQty = Math.min(MAX_QTY, qty);
+      // Never more than the shelf (or the product's per-order limit) holds.
+      const line = itemsRef.current.find((i) => String(i.id) === String(cartId));
+      const cap = Math.min(MAX_QTY, line?.maxQuantity ?? MAX_QTY);
+      const clampedQty = Math.min(cap, qty);
+      if (line && clampedQty === line.quantity) return;
       dispatch({ type: "UPDATE_QTY", payload: { id: cartId, qty: clampedQty } });
       const guest = parseGuestKey(cartId);
       if (guest) {
@@ -274,8 +288,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       try {
         await api.put(`/cart/${cartId}`, { quantity: clampedQty });
-      } catch {
-        await refreshCart(); // Revert on error
+      } catch (error) {
+        await refreshCart(); // Revert, then let the page say why ("only 3 left").
+        throw error;
       }
     },
     [refreshCart],

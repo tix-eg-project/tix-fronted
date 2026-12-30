@@ -1,7 +1,7 @@
 ﻿"use client";
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { setCookie, getCookie, deleteCookie } from "cookies-next";
-import api from "@/lib/api";
+import api, { AUTH_EXPIRED_EVENT } from "@/lib/api";
 import { ApiValidationError, EmailNotVerifiedError, type AuthContextType, type AuthState, type PendingVerification } from "@/utils/Types/auth";
 import type { User } from "@/utils/Types/common";
 import { translateAuthError } from "@/utils/helpers";
@@ -9,8 +9,12 @@ import { mergeGuestCart } from "@/utils/guestCart";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+// The API's tokens never expire. The cookie used to last 7 days while the
+// localStorage copy lasted forever: after a week the site still looked signed
+// in (cart adds went to that account) but the middleware sent /cart and
+// /checkout to the login page. It now lasts a year and renews on every visit.
 const COOKIE_OPTIONS = {
-  maxAge: 60 * 60 * 24 * 7,
+  maxAge: 60 * 60 * 24 * 365,
   path: "/",
   sameSite: "lax" as const,
   secure: process.env.NODE_ENV === "production",
@@ -84,6 +88,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) {
       try {
         const user = userData ? JSON.parse(userData) : null;
+        // Put the cookie back (or renew it) so the middleware agrees.
+        setCookie("auth_token", token, COOKIE_OPTIONS);
+        if (userData) setCookie("user_data", userData, COOKIE_OPTIONS);
         setState({
           user: user && Object.keys(user).length ? user : null,
           token,
@@ -97,6 +104,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else {
       setState((prev) => ({ ...prev, isLoading: false }));
     }
+  }, []);
+
+  // The API refused the saved token (lib/api): sign this browser out, so the
+  // cart goes back to the visitor cart instead of failing on every add.
+  useEffect(() => {
+    const onExpired = () => {
+      clearAuth();
+      setState({ user: null, token: null, isAuthenticated: false, isLoading: false });
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, []);
 
   const signIn = useCallback(async (token: string, user: any) => {

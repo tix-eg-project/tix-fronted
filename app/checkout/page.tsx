@@ -56,6 +56,8 @@ export default function CheckoutPage() {
   const [referralCode, setReferralCode] = useState("");
   const [referralCheck, setReferralCheck] = useState<(ReferralCheckResult & { message?: string }) | null>(null);
   const [checkingReferral, setCheckingReferral] = useState(false);
+  // What a valid friend code takes off the shipping; the order total does the same.
+  const referralSaving = referralCheck?.valid ? Math.max(0, Number(referralCheck.shipping_discount) || 0) : 0;
   const [paymentMethod, setPaymentMethod] = useState<string | number>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({ address: "", phone: "", order_note: "" });
@@ -224,7 +226,8 @@ export default function CheckoutPage() {
         .finally(() => setCheckingReferral(false));
     }, 500);
     return () => clearTimeout(timer);
-  }, [authState.isAuthenticated, referral?.is_active, referralCode]);
+    // The shipping (and so the discount) changes with the governorate.
+  }, [authState.isAuthenticated, referral?.is_active, referralCode, summary?.shipping_zone?.price, summary?.total]);
 
   // Close city dropdown on outside click
   useEffect(() => {
@@ -745,9 +748,15 @@ export default function CheckoutPage() {
                     <span className="text-success">-{formatCurrency(summary.discount)}</span>
                   </div>
                 )}
+                {referralSaving > 0 && (
+                  <div className="flex justify-between text-success">
+                    <span>{t("extras.referralShippingDiscount")}</span>
+                    <span>-{formatCurrency(referralSaving)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold text-base pt-3 border-t border-divider">
                   <span>{t("checkout.total")}</span>
-                  <span className="text-black">{formatCurrency(summary.total)}</span>
+                  <span className="text-black">{formatCurrency(Math.max(0, summary.total - referralSaving))}</span>
                 </div>
               </div>
             )}

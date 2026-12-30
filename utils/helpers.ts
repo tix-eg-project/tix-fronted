@@ -149,3 +149,13 @@ export function translateAuthError(errorOrKey: unknown): string {
   // 5. Fallback
   return "حدث خطأ، يرجى المحاولة مرة أخرى.";
 }
+
+/**
+ * Where to go after signing in or up: the page that asked (?redirect=), only
+ * if it is a page of this site. A full link (https://…, //…) would have sent
+ * the customer to another site right after they typed their password.
+ */
+export function safeRedirect(raw: string | null | undefined): string {
+  const target = (raw || "").trim();
+  return target.startsWith("/") && !target.startsWith("//") && !target.startsWith("/\\") ? target : "/";
+}

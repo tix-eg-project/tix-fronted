@@ -34,24 +34,17 @@ function stepIndex(status: string): number {
   }
 }
 
-/** The Tix truck, drawn facing the direction it drives (right, flipped for RTL). */
-function TixTruck({ moving }: { moving: boolean }) {
+/**
+ * The Tix truck, facing the way it drives: right, or left in Arabic. Only the
+ * body is mirrored; the "Tix" on the box is drawn on top so it always reads
+ * the right way (mirroring the whole picture wrote it backwards).
+ */
+function TixTruck({ moving, facingLeft }: { moving: boolean; facingLeft: boolean }) {
   return (
     <svg viewBox="0 0 120 64" className="w-full h-full drop-shadow-md" aria-hidden="true">
+      <g transform={facingLeft ? "translate(120 0) scale(-1 1)" : undefined}>
       {/* cargo box */}
       <rect x="2" y="6" width="72" height="40" rx="6" fill="#0a0a0a" />
-      <text
-        x="38"
-        y="33"
-        textAnchor="middle"
-        fontFamily="system-ui, -apple-system, Segoe UI, sans-serif"
-        fontWeight="800"
-        fontSize="19"
-        fill="#fff"
-        style={{ direction: "ltr" }}
-      >
-        Tix
-      </text>
       {/* cab */}
       <path d="M76 18h20c3 0 5 1.5 6.5 4l9 13c1 1.4 1.5 3 1.5 4.6V46H76z" fill="#dc2626" />
       <path d="M82 22h12.5c1.2 0 2.2.6 2.8 1.6l6 9.4H82z" fill="#e0f2fe" />
@@ -65,6 +58,19 @@ function TixTruck({ moving }: { moving: boolean }) {
           <rect x={cx - 1} y="43" width="2" height="18" fill="#525252" />
         </g>
       ))}
+      </g>
+      <text
+        x={facingLeft ? 82 : 38}
+        y="33"
+        textAnchor="middle"
+        fontFamily="system-ui, -apple-system, Segoe UI, sans-serif"
+        fontWeight="800"
+        fontSize="19"
+        fill="#fff"
+        style={{ direction: "ltr" }}
+      >
+        Tix
+      </text>
     </svg>
   );
 }
@@ -111,8 +117,8 @@ export default function OrderTracker({ status, deliveredAt }: { status: string; 
           className="absolute bottom-3 h-12 w-20 sm:w-24 transition-all duration-1000 ease-out"
           style={{ [rtl ? "right" : "left"]: `${pct}%`, transform: `translateX(${rtl ? "50%" : "-50%"})` }}
         >
-          <div className={moving ? "tix-bob h-full w-full" : "h-full w-full"} style={{ transform: rtl ? "scaleX(-1)" : undefined }}>
-            <TixTruck moving={moving} />
+          <div className={moving ? "tix-bob h-full w-full" : "h-full w-full"}>
+            <TixTruck moving={moving} facingLeft={rtl} />
           </div>
         </div>
         {/* road */}

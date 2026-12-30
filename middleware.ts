@@ -5,10 +5,12 @@ import catalogMap from '@/lib/catalog-map.json'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://admin.tix-eg.com'
 
+// /cart is not here: a visitor keeps a cart in the browser and sees it
+// (checkout still asks them to sign in). Sending them to login hid the cart,
+// so nobody could tell whether it survived the sign-up.
 const protectedPaths = [
   '/account',
   '/checkout',
-  '/cart',
   '/wishlist',
   '/chat',
 ]

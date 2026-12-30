@@ -4,7 +4,7 @@ import GoogleAuthProvider from '@/components/GoogleAuthProvider'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { toast } from 'react-toastify'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface Props {
   onSuccess?: () => void
@@ -14,6 +14,23 @@ export default function GoogleAuthButton({ onSuccess }: Props) {
   const { loginWithGoogle } = useAuth()
   const { t } = useLanguage()
   const [loading, setLoading] = useState(false)
+  // Google draws the button at a fixed pixel width (200 to 400) and adds about
+  // 10px on each side. A fixed 400 made a 420px frame on a 390px phone, and the
+  // whole login page slid sideways. Measure the box and fit the button inside it.
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [boxWidth, setBoxWidth] = useState(0)
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    const measure = () => setBoxWidth(Math.floor(box.clientWidth))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [loading])
+
+  const buttonWidth = Math.max(200, Math.min(400, boxWidth - 20))
 
   const handleSuccess = async (credential: string) => {
     setLoading(true)
@@ -40,7 +57,8 @@ export default function GoogleAuthButton({ onSuccess }: Props) {
   }
 
   return (
-    <div className="w-full flex justify-center [&>div]:w-full [&_iframe]:w-full">
+    <div ref={boxRef} className="w-full min-h-11 flex justify-center overflow-hidden">
+      {boxWidth > 0 && (
       <GoogleAuthProvider>
       <GoogleLogin
         onSuccess={(credentialResponse) => {
@@ -52,9 +70,10 @@ export default function GoogleAuthButton({ onSuccess }: Props) {
         text="signin_with"
         shape="rectangular"
         size="large"
-        width="400"
+        width={String(buttonWidth)}
       />
       </GoogleAuthProvider>
+      )}
     </div>
   )
 }

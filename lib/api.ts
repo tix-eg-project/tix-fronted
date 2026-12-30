@@ -3,6 +3,9 @@ import { getCookie } from "cookies-next";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://admin.tix-eg.com";
 
+/** Fired when the API refuses the saved token; AuthContext signs the browser out. */
+export const AUTH_EXPIRED_EVENT = "tix:auth-expired";
+
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
   headers: {
@@ -32,18 +35,14 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Handle unauthorized - clear token
-      if (typeof window !== "undefined") {
-        /*
-        document.cookie = "auth_token=; Max-Age=0; path=/";
-        document.cookie = "user_data=; Max-Age=0; path=/";
-        // Don't redirect if already on login page
-        if (!window.location.pathname.includes("/login")) {
-          window.location.href = "/login";
-        }
-        */
-      }
+    // A saved token the API no longer accepts (the account was deleted, or
+    // signed out elsewhere). Keeping it made the site look signed in while
+    // every cart add failed, so the browser goes back to being a visitor.
+    // The /auth/ routes answer 401 for a wrong password or Google token: not this.
+    const sentToken = Boolean(error.config?.headers?.Authorization);
+    const isAuthRoute = String(error.config?.url || "").includes("/auth/");
+    if (error.response?.status === 401 && sentToken && !isAuthRoute && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     }
     return Promise.reject(error);
   },

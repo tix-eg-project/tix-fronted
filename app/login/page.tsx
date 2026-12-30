@@ -1,5 +1,5 @@
 'use client'
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
@@ -13,6 +13,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import GoogleAuthButton from '@/components/GoogleAuthButton'
 import EmailVerificationStep from '@/components/EmailVerificationStep'
 import { EmailNotVerifiedError, type PendingVerification } from '@/utils/Types/auth'
+import { safeRedirect } from '@/utils/helpers'
 
 function LoginForm() {
   const { t, dir } = useLanguage()
@@ -26,9 +27,18 @@ function LoginForm() {
   // An account whose email was never confirmed: the API just emailed a fresh
   // code, so the card shows the code screen instead of a dead-end error.
   const [pendingVerification, setPendingVerification] = useState<PendingVerification | null>(null)
-  const { login } = useAuth()
+  const { login, state: authState } = useAuth()
   const searchParams = useSearchParams()
-  const redirectPath = searchParams.get('redirect') || '/'
+  const redirectPath = safeRedirect(searchParams.get('redirect'))
+  const registerHref = redirectPath === '/' ? '/register' : `/register?redirect=${encodeURIComponent(redirectPath)}`
+
+  // Already signed in (the saved login came back after the page loaded):
+  // go straight on to the page that asked, instead of asking again.
+  useEffect(() => {
+    if (!authState.isLoading && authState.isAuthenticated && !pendingVerification) {
+      window.location.replace(redirectPath)
+    }
+  }, [authState.isLoading, authState.isAuthenticated, pendingVerification, redirectPath])
 
   // The phone number (Arabic digits too), or the email of an old account.
   const loginSchema = z.object({
@@ -161,7 +171,7 @@ function LoginForm() {
 
       <p className="text-center text-text-muted mt-8">
         {t('auth.noAccount')}{' '}
-        <Link href="/register" className="text-dark hover:underline font-semibold inline-flex items-center gap-2">
+        <Link href={registerHref} className="text-dark hover:underline font-semibold inline-flex items-center gap-2">
           <UserPlus className="w-4 h-4" />
           {t('auth.createAccount')}
         </Link>

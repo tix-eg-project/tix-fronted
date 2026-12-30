@@ -86,7 +86,11 @@ export default function CartPage() {
   };
 
   const handleUpdateQty = async (id: number | string, newQty: number) => {
-    await updateQuantity(id, newQty);
+    try {
+      await updateQuantity(id, newQty);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || t("common.error"));
+    }
     fetchSummary();
     fetchLoyaltyPreview();
   };
@@ -256,11 +260,17 @@ export default function CartPage() {
                           </span>
                           <button
                             onClick={() => handleUpdateQty(item.id, item.quantity + 1)}
-                            className="w-8 h-8 flex items-center justify-center hover:bg-gray-200 transition-colors"
+                            className="w-8 h-8 flex items-center justify-center hover:bg-gray-200 transition-colors disabled:opacity-30"
+                            disabled={item.maxQuantity != null && item.quantity >= item.maxQuantity}
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
+                        {item.maxQuantity != null && item.quantity >= item.maxQuantity && (
+                          <span className="text-[11px] text-amber-700">
+                            {t("extras.maxInCart", { count: item.maxQuantity })}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center self-center">

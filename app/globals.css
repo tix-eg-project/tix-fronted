@@ -43,6 +43,13 @@
     border-color: var(--color-border);
   }
 
+  /* Nothing may make the page slide sideways on a phone. iOS ignores
+     overflow-x on the body alone, so the root clips too. "clip" (not "hidden")
+     keeps the window as the only scroller, so sticky boxes still stick. */
+  html {
+    overflow-x: clip;
+  }
+
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
@@ -50,7 +57,7 @@
     -moz-osx-font-smoothing: grayscale;
     font-size: 16px;
     line-height: 1.5;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1 {

@@ -14,6 +14,8 @@ export interface CartItem {
   selections?: VariantSelection[];
   /** Set for loyalty-points products — price is legitimately 0, show points_price instead. */
   pointsPrice?: number | null;
+  /** The most this line can hold: what is on the shelf, capped by the product's per-order limit. */
+  maxQuantity?: number | null;
 }
 
 export interface CartState {

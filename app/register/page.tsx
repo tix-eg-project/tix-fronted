@@ -12,7 +12,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import GoogleAuthButton from '@/components/GoogleAuthButton'
 import EmailVerificationStep from '@/components/EmailVerificationStep'
 import { ApiValidationError, type PendingVerification } from '@/utils/Types/auth'
-import { translateAuthError } from '@/utils/helpers'
+import { safeRedirect, translateAuthError } from '@/utils/helpers'
 
 /** API field name -> this form's field. */
 const FORM_FIELDS = {
@@ -101,9 +101,12 @@ export default function RegisterPage() {
     }
   }
 
+  // Back to the page that sent them here (the cart, the checkout), else home.
+  const redirectPath = () => safeRedirect(new URLSearchParams(window.location.search).get('redirect'))
+
   const onVerified = () => {
     toast.success(t('auth.welcomeAboard'))
-    window.location.href = '/'
+    window.location.href = redirectPath()
   }
 
   const fields = [
@@ -208,7 +211,14 @@ export default function RegisterPage() {
           <div className="text-center mt-6 space-y-4">
             <p className="text-sm text-text-muted">
               {t('auth.haveAccount')}{' '}
-              <Link href="/login" className="text-error hover:underline font-medium">
+              <Link
+                href="/login"
+                onClick={(e) => {
+                  const back = redirectPath()
+                  if (back !== '/') { e.preventDefault(); window.location.href = `/login?redirect=${encodeURIComponent(back)}` }
+                }}
+                className="text-error hover:underline font-medium"
+              >
                 {t('auth.loginButton')}
               </Link>
             </p>
@@ -220,7 +230,7 @@ export default function RegisterPage() {
                 <span className="bg-surface px-4 text-sm text-text-muted">{t('auth.or')}</span>
               </div>
             </div>
-            <GoogleAuthButton onSuccess={() => { window.location.href = '/' }} />
+            <GoogleAuthButton onSuccess={() => { window.location.href = redirectPath() }} />
             <Link
               href="/vendor/register"
               className="w-full text-center flex items-center justify-center gap-2 !py-3 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors font-medium text-sm"

@@ -43,6 +43,8 @@ const extras = {
     guestCartLoginToCheckout: "سجّل دخولك عشان تكمّل الطلب، وسلتك هتفضل زي ما هي.",
     addedToCartGuest: "اتضاف للسلة",
     guestCartMerged: "ضفنا المنتجات اللي كانت في سلتك",
+    maxInCart: "أقصى كمية متاحة: {count}",
+    referralShippingDiscount: "خصم الشحن بكود صاحبك",
 
     // Order tracking truck
     trackOrder: "تتبّع طلبك",
@@ -138,6 +140,8 @@ const extras = {
     guestCartLoginToCheckout: "Sign in to place your order — your cart stays as it is.",
     addedToCartGuest: "Added to cart",
     guestCartMerged: "We added the items from your cart",
+    maxInCart: "Most you can order: {count}",
+    referralShippingDiscount: "Shipping discount (friend's code)",
 
     trackOrder: "Track your order",
     trackStepPlaced: "Placed",

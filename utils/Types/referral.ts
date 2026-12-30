@@ -18,6 +18,8 @@ export interface ReferralInfo {
 export interface ReferralCheckResult {
   valid: boolean;
   reason: string | null;
+  /** What the code takes off this cart's shipping, so the summary shows it before ordering. */
+  shipping_discount?: number | null;
 }
 
 export type ReferralInviteStatus = "pending" | "rewarded" | "cancelled";
