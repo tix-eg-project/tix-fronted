@@ -1,9 +1,8 @@
 name: Storefront check
 
-# بيبني الموقع ويراجع الأنواع قبل الدمج. مالوش علاقة بالسيرفر ولا بالنشر.
+# بيبني الموقع ويراجع الأنواع، ويجرّب التتبع ونافذة الموبايل بمتصفح حقيقي وردود
+# وهمية. مالوش علاقة بالسيرفر ولا بالنشر، ومابيبعتش حاجة للـ API الحقيقي.
 on:
-  push:
-    branches: [ "feat/visit-tracking" ]
   pull_request:
 
 permissions:
@@ -20,5 +19,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run type-check
+      # البناء الأول: بيولّد lib/product-slug-map.json اللي الأنواع محتاجاه
       - run: npm run build
+      - run: npm run type-check
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node tests/visit-tracking.mjs
