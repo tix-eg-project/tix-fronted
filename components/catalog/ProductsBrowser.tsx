@@ -202,6 +202,8 @@ export default function ProductsBrowser({
         setProducts(uniqueProducts);
         setPagination(res.data.pagination ?? null);
         setDidYouMean(res.data.did_you_mean || null);
+        // لقسم "قرارات المبيعات": العميل دوّر على إيه ولقى كام منتج (VisitTracker)
+        if (searchParam) window.dispatchEvent(new CustomEvent("tix:search", { detail: { q: searchParam, results: res.data.pagination?.total ?? uniqueProducts.length } }));
       }
     } catch {}
     finally { setLoading(false); }
