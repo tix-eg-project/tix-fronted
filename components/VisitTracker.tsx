@@ -127,8 +127,10 @@ export default function VisitTracker() {
         visibleSince.current = null;
       }
     };
-    const onSubmit = () => {
-      if (pathRef.current === "/checkout") send({ step: 4, seconds: takeSeconds() });
+    const onSubmit = (e: Event) => {
+      // فورم الدفع بس: البحث في الهيدر فورم برضه، وهو برا <main>
+      const inPage = e.target instanceof Element && e.target.closest("main") !== null;
+      if (inPage && pathRef.current === "/checkout") send({ step: 4, seconds: takeSeconds() });
     };
     const onSearch = (e: Event) => {
       const { q, results } = (e as CustomEvent<{ q: string; results: number }>).detail ?? {};
