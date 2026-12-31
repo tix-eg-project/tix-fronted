@@ -88,6 +88,24 @@ const tests = {
     assert.deepEqual([beat.search, beat.results], ["zzzz", 0]);
     await context.close();
   },
+  async "checkout is step 2, and a header search there is not a confirmed order"(browser) {
+    const user = { id: 1, name: "Sara", email: "sara@example.test", phone: "01012345678" };
+    const { context, page, log } = await open(browser, { user });
+    await page.goto(`${BASE}/checkout`);
+    await until(() => log.visits.some((v) => v.step === 2), "checkout step");
+    const submit = (where) => page.evaluate((selector) => {
+      const form = document.createElement("form");
+      form.addEventListener("submit", (e) => e.preventDefault());
+      document.querySelector(selector).append(form);
+      form.requestSubmit();
+    }, where);
+    await submit("header");
+    await page.waitForTimeout(1000);
+    assert.ok(!log.visits.some((v) => v.step === 4), "header search");
+    await submit("main");
+    await until(() => log.visits.some((v) => v.step === 4), "order form");
+    await context.close();
+  },
   async "a broken tracking API changes nothing for the visitor"(browser) {
     const { context, page, log } = await open(browser, { visitStatus: 500 });
     await page.goto(`${BASE}/terms`);
