@@ -11,6 +11,8 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import AppToastContainer from "@/components/AppToastContainer";
+import VisitTracker from "@/components/VisitTracker";
+import PhonePrompt from "@/components/PhonePrompt";
 import { API_BASE_URL } from "@/lib/api";
 
 const tajawal = Tajawal({
@@ -242,6 +244,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <main className="flex-1">{children}</main>
                   <Footer />
                   <AppToastContainer />
+                  <VisitTracker />
+                  <PhonePrompt />
                 </ChatProvider>
               </WishlistProvider>
             </CartProvider>
