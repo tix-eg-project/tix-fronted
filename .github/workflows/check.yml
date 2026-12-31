@@ -1,0 +1,26 @@
+name: Storefront check
+
+# بيبني الموقع ويراجع الأنواع، ويجرّب التتبع ونافذة الموبايل بمتصفح حقيقي وردود
+# وهمية. مالوش علاقة بالسيرفر ولا بالنشر، ومابيبعتش حاجة للـ API الحقيقي.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # البناء الأول: بيولّد lib/product-slug-map.json اللي الأنواع محتاجاه
+      - run: npm run build
+      - run: npm run type-check
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node tests/visit-tracking.mjs
