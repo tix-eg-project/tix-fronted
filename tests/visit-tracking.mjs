@@ -16,8 +16,8 @@ async function waitForServer() {
 }
 
 /** متصفح جديد، وكل نداء للـ API الحقيقي بيترد عليه هنا. */
-async function open(browser, { user, visitStatus = 204 } = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+async function open(browser, { user, visitStatus = 204, at, width = 390 } = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, ...(at ? { geolocation: at, permissions: ["geolocation"] } : {}) });
   const log = { visits: [], profile: [], consent: [], errors: [] };
   await context.route("https://admin.tix-eg.com/**", async (route) => {
     const req = route.request();
@@ -105,6 +105,44 @@ const tests = {
     await submit("main");
     await until(() => log.visits.some((v) => v.step === 4), "order form");
     await context.close();
+  },
+  async "the area is asked for only on click, and only its name is sent"(browser) {
+    const { context, page, log } = await open(browser, { at: { latitude: 29.96, longitude: 31.26, accuracy: 30 } });
+    await page.goto(`${BASE}/terms`);
+    await until(() => log.visits.length >= 1, "first beat");
+    await page.waitForTimeout(1500);
+    assert.ok(!log.visits.some((v) => v.governorate), "nothing before the click");
+    await page.getByRole("button", { name: "حدد منطقتي" }).filter({ visible: true }).click();
+    await until(() => log.visits.some((v) => v.governorate), "area beat");
+    const beat = log.visits.find((v) => v.governorate);
+    assert.deepEqual([beat.governorate, beat.area], ["القاهرة", "المعادي"]);
+    assert.ok(!/29\.9|31\.2|latitude|longitude/.test(JSON.stringify(log.visits)), "no coordinates");
+    await page.getByRole("button", { name: "المعادي" }).filter({ visible: true }).waitFor();
+    assert.ok(!/29\.9|31\.2/.test(await page.evaluate(() => JSON.stringify(localStorage))), "none stored");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "fits a phone screen");
+
+    // زيارة جديدة بعدها: المنطقة بتتبعت معاها من غير سؤال تاني.
+    await page.evaluate(() => localStorage.removeItem("tix_visit"));
+    const before = log.visits.length;
+    await page.goto(`${BASE}/privacy`);
+    await until(() => log.visits.slice(before).some((v) => v.area === "المعادي"), "next visit");
+    await page.getByRole("button", { name: "امسح منطقتي" }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "حدد منطقتي" }).filter({ visible: true }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("tix_area")), null);
+    assert.deepEqual(log.errors, []);
+    await context.close();
+  },
+  async "saying no, or being abroad, sends nothing and the site goes on"(browser) {
+    for (const at of [undefined, { latitude: 24.71, longitude: 46.67, accuracy: 30 }]) {
+      const { context, page, log } = await open(browser, { at, width: 1280 });
+      await page.goto(`${BASE}/terms`);
+      await page.getByRole("button", { name: "حدد منطقتي" }).filter({ visible: true }).click();
+      await page.getByText(at ? "جوه مصر بس" : "مفيش مشكلة").waitFor();
+      assert.ok(!log.visits.some((v) => v.governorate));
+      await page.getByRole("button", { name: "حدد منطقتي" }).filter({ visible: true }).waitFor();
+      assert.deepEqual(log.errors, []);
+      await context.close();
+    }
   },
   async "a broken tracking API changes nothing for the visitor"(browser) {
     const { context, page, log } = await open(browser, { visitStatus: 500 });
