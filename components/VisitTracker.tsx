@@ -76,7 +76,8 @@ function send(extra: Beat): void {
         visit_id: visit.id,
         visitor_id: visitorId(),
         device: window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop",
-        ...(visit.isNew ? { ...arrival(), ...savedArea() } : {}),
+        ...(visit.isNew ? arrival() : {}),
+        ...(visit.isNew || extra.new_page ? savedArea() : {}),
         ...extra,
       })
       .catch(() => {});
