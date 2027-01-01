@@ -36,6 +36,9 @@ const extras = {
     voiceError: "ماقدرناش نسمعك، جرّب تاني.",
     didYouMean: "تقصد",
     searchIn: "في",
+    sectionWord: "قسم",
+    sortBest: "الأنسب لبحثك",
+    closestTo: 'مالقيناش "{query}" بالظبط، ودي أقرب حاجة ليه:',
     productsWord: "منتجات",
     categoriesWord: "أقسام",
 
@@ -134,6 +137,9 @@ const extras = {
     voiceError: "We couldn't hear you, try again.",
     didYouMean: "Did you mean",
     searchIn: "in",
+    sectionWord: "Section",
+    sortBest: "Best match",
+    closestTo: 'We found no exact match for "{query}". These are the closest:',
     productsWord: "Products",
     categoriesWord: "Categories",
 
