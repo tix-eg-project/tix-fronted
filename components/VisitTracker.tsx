@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import api from "@/lib/api";
+import { AREA_EVENT, type Area, savedArea } from "@/lib/area";
 
 /**
  * بيقيس الزيارة لقسم "قرارات المبيعات" في اللوحة: الصفحات، والوقت، ومنين جه
@@ -75,7 +76,7 @@ function send(extra: Beat): void {
         visit_id: visit.id,
         visitor_id: visitorId(),
         device: window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop",
-        ...(visit.isNew ? arrival() : {}),
+        ...(visit.isNew ? { ...arrival(), ...savedArea() } : {}),
         ...extra,
       })
       .catch(() => {});
@@ -140,15 +141,22 @@ export default function VisitTracker() {
       send({ search, results: Number(results) || 0 });
     };
 
+    const onArea = (e: Event) => {
+      const area = (e as CustomEvent<Area | null>).detail;
+      if (area) send({ ...area });
+    };
+
     const timer = setInterval(beat, BEAT_MS);
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("submit", onSubmit, true);
     window.addEventListener(SEARCH_EVENT, onSearch);
+    window.addEventListener(AREA_EVENT, onArea);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("submit", onSubmit, true);
       window.removeEventListener(SEARCH_EVENT, onSearch);
+      window.removeEventListener(AREA_EVENT, onArea);
     };
   }, []);
 
