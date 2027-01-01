@@ -12,6 +12,7 @@ const ok = { status: true, pagination: { current_page: 1, per_page: 8, last_page
 const answers = {
   "فست": { ...ok, data: [product(11, "فستان أسود")], did_you_mean: null, alternatives: false, suggestions: { queries: ["فستان سواريه"], places: [{ type: "subcategory", id: 35, name: "فساتين" }, { type: "brand", id: 7, name: "Zara" }] } },
   "زرافة": { ...ok, data: [product(12, "لعبة")], did_you_mean: null, alternatives: true },
+  "ولاحاجة": { ...ok, data: [product(14, "الأكثر طلباً")], did_you_mean: null, alternatives: true, popular: true },
   // رد البحث القديم: من غير الخانات الجديدة
   "قديم": { ...ok, data: [product(13, "منتج قديم")], did_you_mean: null },
 };
@@ -91,6 +92,8 @@ const tests = {
     await page.getByText("دي أقرب حاجة ليه").waitFor();
     await until(() => log.visits.some((v) => v.search), "search beat");
     assert.equal(log.visits.find((v) => v.search).results, 0);
+    await page.goto(`${BASE}/products?q=${encodeURIComponent("ولاحاجة")}`);
+    await page.getByText("دي أكتر منتجات مطلوبة").waitFor();
     await context.close();
   },
   async "the old search answer still works"(browser) {
