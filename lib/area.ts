@@ -3,6 +3,12 @@
  * من الجهاز، واللي بيتبعت للوحة هو الاسم بس.
  */
 
+/**
+ * مقفول: صاحب الموقع مش عايز العميل يتسأل عن مكانه. وهو مقفول مفيش زرار،
+ * والمتصفح مابيسألش عن الموقع، واسم المنطقة المحفوظ قبل كده مابيتبعتش.
+ */
+export const AREA_ENABLED: boolean = false;
+
 export const AREA_EVENT = "tix:area";
 const AREA_KEY = "tix_area";
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
@@ -56,6 +62,7 @@ export function areaAt(lat: number, lng: number, data: AreaData): Area | null {
 
 /** المنطقة اللي العميل حددها قبل كده، لمدة 30 يوم. */
 export function savedArea(): Area | null {
+  if (!AREA_ENABLED) return null;
   try {
     const saved = JSON.parse(localStorage.getItem(AREA_KEY) || "null");
     if (!saved?.governorate || !(Date.now() - Number(saved.at) < KEEP_MS)) return null;

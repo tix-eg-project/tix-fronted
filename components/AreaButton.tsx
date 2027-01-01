@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2, MapPin, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { useLanguage } from "@/context/LanguageContext";
-import { AREA_EVENT, type Area, type AreaData, areaAt, saveArea, savedArea } from "@/lib/area";
+import { AREA_ENABLED, AREA_EVENT, type Area, type AreaData, areaAt, saveArea, savedArea } from "@/lib/area";
 
 /**
  * "حدد منطقتي": المتصفح بيسأل العميل الأول، ومابيسألش غير لما يدوس هنا.
@@ -84,6 +84,8 @@ export default function AreaButton({ className = "" }: { className?: string }) {
       { enableHighAccuracy: false, timeout: 15_000, maximumAge: 10 * 60 * 1000 },
     );
   };
+
+  if (!AREA_ENABLED) return null;
 
   return (
     <div className={`items-center gap-1 text-xs text-gray-600 ${className}`}>
