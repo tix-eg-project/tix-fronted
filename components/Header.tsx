@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input"
 import CategoryBar from './CategoryBar'
 import LanguageSwitcher from './LanguageSwitcher'
 import VoiceSearchButton from './VoiceSearchButton'
+import AreaButton from './AreaButton'
 import SearchDropdown, { EMPTY_ANSWER, type SearchAnswer } from './SearchDropdown'
 import { trackSearchClick } from '@/utils/recommendations'
 
@@ -168,6 +169,7 @@ export default function Header() {
             <Image src="/logo-256.png" alt="Tix" width={36} height={36} priority />
             <span className="text-2xl font-bold text-black hidden sm:inline">Tix</span>
           </Link>
+          <AreaButton className="hidden md:flex flex-shrink-0" />
 
           {/* Search Bar in the middle */}
           <div data-search-box className="hidden md:flex flex-1 max-w-xl relative">
@@ -373,6 +375,7 @@ export default function Header() {
             </button>
             {dropdown}
           </div>
+          <AreaButton className="flex mt-2 -mb-2" />
         </div>
       </div>
       <CategoryBar />
