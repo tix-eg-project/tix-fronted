@@ -23,6 +23,7 @@ import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { toast } from "react-toastify";
 import ProductCard from "@/components/ProductCard";
+import { trackSearchClick } from "@/utils/recommendations";
 import type { ProductCardProps } from "@/utils/Types/products";
 
 const Checkbox = ({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: () => void }) => (
@@ -95,6 +96,8 @@ export default function ProductsBrowser({
   const [loading, setLoading] = useState(!initialProducts);
   // A misspelt search the API corrected: "did you mean ...".
   const [didYouMean, setDidYouMean] = useState<string | null>(null);
+  // Nothing matched the search, and these are the closest products.
+  const [alternatives, setAlternatives] = useState<"" | "extras.closestTo" | "extras.popularInstead">("");
   // Category pages get their title from the server; a search sets it here.
   usePageTitle(!category && searchParam ? t("products.searchResultsFor", { query: searchParam }) : null);
   const skipFirstFetch = useRef(!!initialProducts);
@@ -202,8 +205,9 @@ export default function ProductsBrowser({
         setProducts(uniqueProducts);
         setPagination(res.data.pagination ?? null);
         setDidYouMean(res.data.did_you_mean || null);
+        setAlternatives(!res.data.alternatives ? "" : res.data.popular ? "extras.popularInstead" : "extras.closestTo");
         // لقسم "قرارات المبيعات": العميل دوّر على إيه ولقى كام منتج (VisitTracker)
-        if (searchParam) window.dispatchEvent(new CustomEvent("tix:search", { detail: { q: searchParam, results: res.data.pagination?.total ?? uniqueProducts.length } }));
+        if (searchParam) window.dispatchEvent(new CustomEvent("tix:search", { detail: { q: searchParam, results: res.data.alternatives ? 0 : res.data.pagination?.total ?? uniqueProducts.length } }));
       }
     } catch {}
     finally { setLoading(false); }
@@ -222,6 +226,12 @@ export default function ProductsBrowser({
     setPage(p);
     fetchProducts(p);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // اللي العميل بيفتحه من نتايج البحث: البحث بيتعلم منه.
+  const handleResultClick = (e: React.MouseEvent) => {
+    const href = (e.target as Element).closest?.('a[href^="/product/"]')?.getAttribute("href");
+    if (searchParam && href) trackSearchClick(searchParam, href.split("/")[2]);
   };
 
   const resetFilters = () => {
@@ -271,6 +281,10 @@ export default function ProductsBrowser({
                 </Link>
                 ؟
               </p>
+            )}
+
+            {searchParam && alternatives && !loading && (
+              <p className="-mt-3 mb-4 text-sm text-gray-600">{t(alternatives, { query: searchParam })}</p>
             )}
 
             {/* Subcategory tabs */}
@@ -405,7 +419,7 @@ export default function ProductsBrowser({
             </aside>
 
             {/* Products Main Section */}
-            <div className="flex-1">
+            <div className="flex-1" onClickCapture={handleResultClick}>
               <h2 className="sr-only">{t("header.products")}</h2>
               {/* Sort & View Bar */}
               <div className="bg-white rounded-xl border border-gray-200 p-3 sm:p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
@@ -417,7 +431,7 @@ export default function ProductsBrowser({
                     onChange={(e) => setSortBy(e.target.value)}
                     className="text-sm font-semibold border-none bg-transparent focus:ring-0 cursor-pointer outline-none"
                   >
-                    <option value="newest">{t("products.sortNewest")}</option>
+                    <option value="newest">{t(searchParam ? "extras.sortBest" : "products.sortNewest")}</option>
                     <option value="price_low">{t("products.sortPriceLow")}</option>
                     <option value="price_high">{t("products.sortPriceHigh")}</option>
                     <option value="rating">{t("products.sortRating")}</option>

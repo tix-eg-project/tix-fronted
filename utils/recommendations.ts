@@ -89,6 +89,14 @@ export function trackProductView(productId: string | number, source?: RecSource)
   api.post("/events/view", body).catch(() => {});
 }
 
+/** العميل فتح منتج من نتايج البحث: البحث بيتعلم منها. غلطة هنا مابتعطلش حاجة. */
+export function trackSearchClick(query: string, productId: string | number): void {
+  const q = query.trim().slice(0, 150);
+  const id = guestId();
+  if (!q || !id || !Number(productId)) return;
+  api.post("/search/click", { q, product_id: Number(productId), guest_id: id }).catch(() => {});
+}
+
 const VIEWED_KEY = "tix_recently_viewed";
 const VIEWED_MAX = 30;
 

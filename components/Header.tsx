@@ -20,14 +20,15 @@ import { Input } from "@/components/ui/input"
 import CategoryBar from './CategoryBar'
 import LanguageSwitcher from './LanguageSwitcher'
 import VoiceSearchButton from './VoiceSearchButton'
+import SearchDropdown, { EMPTY_ANSWER, type SearchAnswer } from './SearchDropdown'
+import { trackSearchClick } from '@/utils/recommendations'
 
 export default function Header() {
   const { lang, t } = useLanguage()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<any[]>([])
+  const [answer, setAnswer] = useState<SearchAnswer>(EMPTY_ANSWER)
   const [showSearchResults, setShowSearchResults] = useState(false)
-  const [didYouMean, setDidYouMean] = useState<string | null>(null)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const { state: cartState } = useCart()
   const { items: wishlistItems } = useWishlist()
@@ -37,13 +38,14 @@ export default function Header() {
   const chatBadge = chatSummary.unread_messages + chatSummary.friend_requests
   const router = useRouter()
   const pathname = usePathname()
-  const searchRef = useRef<HTMLDivElement>(null)
   const userMenuRef = useRef<HTMLDivElement>(null)
+  // الكلمة اللي نتايجها اتفتحت خلاص: القايمة ماتفتحش تاني فوق النتايج
+  const opened = useRef('')
 
   // Click outside to close
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+      if (!(e.target instanceof Element && e.target.closest('[data-search-box]'))) {
         setShowSearchResults(false)
       }
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
@@ -57,30 +59,46 @@ export default function Header() {
   // Debounced search
   useEffect(() => {
     if (!searchQuery.trim()) {
-      setSearchResults([])
-      setDidYouMean(null)
+      setAnswer(EMPTY_ANSWER)
       return
     }
+    // رد قديم وصل متأخر مايمسحش رد الكلمة الجديدة
+    let stale = false
+    const query = searchQuery.trim()
+    if (opened.current !== query) opened.current = ''
     const timer = setTimeout(async () => {
+      if (opened.current) return
       try {
-        const response = await api.get(`/search`, { params: { q: searchQuery, per_page: 8 } })
-        if (response.data.status) {
-          setSearchResults(response.data.data || [])
-          setDidYouMean(response.data.did_you_mean || null)
-          setShowSearchResults(true)
-        }
+        const { data } = await api.get(`/search`, { params: { q: searchQuery, per_page: 8, typing: 1 } })
+        if (stale || !data.status) return
+        setAnswer({
+          products: data.data || [],
+          didYouMean: data.did_you_mean || null,
+          alternatives: Boolean(data.alternatives),
+          popular: Boolean(data.popular),
+          queries: data.suggestions?.queries || [],
+          places: data.suggestions?.places || [],
+        })
+        if (!opened.current) setShowSearchResults(true)
       } catch {
-        setSearchResults([])
-        setDidYouMean(null)
+        if (!stale) setAnswer(EMPTY_ANSWER)
       }
-    }, 350)
-    return () => clearTimeout(timer)
+    }, 250)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
   }, [searchQuery])
 
-  const handleSearchSelect = (id: number | string, name?: any) => {
+  const closeSearch = () => {
     setSearchQuery('')
-    setSearchResults([])
+    setAnswer(EMPTY_ANSWER)
     setShowSearchResults(false)
+  }
+
+  const handleSearchSelect = (id: number | string, name?: any) => {
+    trackSearchClick(searchQuery, id)
+    closeSearch()
     const slug = generateSlug(tApi(name, lang))
     router.push(slug ? `/product/${id}/${slug}` : `/product/${id}`)
   }
@@ -88,9 +106,27 @@ export default function Header() {
   const handleSearchAll = (override?: string) => {
     const q = (typeof override === 'string' ? override : searchQuery).trim()
     if (!q) return
+    opened.current = q
     setShowSearchResults(false)
     router.push(`/products?q=${encodeURIComponent(q)}`)
   }
+
+  const dropdown = showSearchResults && searchQuery.trim() && (
+    <SearchDropdown
+      query={searchQuery}
+      answer={answer}
+      onQuery={(q) => {
+        setSearchQuery(q)
+        handleSearchAll(q)
+      }}
+      onPlace={(path) => {
+        closeSearch()
+        router.push(path)
+      }}
+      onProduct={handleSearchSelect}
+      onAll={() => handleSearchAll()}
+    />
+  )
 
   // Spoken words fill the box as they come; the search runs when the speaker stops.
   const voice = (
@@ -134,7 +170,7 @@ export default function Header() {
           </Link>
 
           {/* Search Bar in the middle */}
-          <div ref={searchRef} className="hidden md:flex flex-1 max-w-xl relative">
+          <div data-search-box className="hidden md:flex flex-1 max-w-xl relative">
             <div className="relative w-full">
               <Input
                 type="search"
@@ -153,56 +189,7 @@ export default function Header() {
                 <Search className="h-4 w-4" />
               </button>
             </div>
-            {/* Search Results Dropdown */}
-            {showSearchResults && searchQuery && (
-              <div className="absolute top-full mt-2 w-full z-50 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
-                {didYouMean && (
-                  <button
-                    onClick={() => setSearchQuery(didYouMean)}
-                    className="w-full text-start px-4 py-2 text-xs text-gray-600 bg-amber-50 border-b border-amber-100 hover:bg-amber-100"
-                  >
-                    {t('extras.didYouMean')}: <span className="font-bold text-black">{didYouMean}</span>؟
-                  </button>
-                )}
-                <div className="max-h-96 overflow-y-auto">
-                  {searchResults.length > 0 ? (
-                    searchResults.map((item: any) => (
-                      <button
-                        key={item.id}
-                        onClick={() => handleSearchSelect(item.id, item.name)}
-                        className="w-full text-start px-3 py-2 flex items-center gap-3 hover:bg-gray-100 transition-colors border-b border-gray-100 last:border-0"
-                      >
-                        <span className="relative w-11 h-11 shrink-0 rounded-md bg-gray-50 overflow-hidden border border-gray-100">
-                          <Image src={getProductImage(item)} alt="" fill sizes="44px" className="object-contain p-0.5" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm text-gray-900 truncate">{tApi(item.name, lang)}</span>
-                          {(item.subcategory?.name || item.category?.name) && (
-                            <span className="block text-[11px] text-gray-500 truncate">
-                              {t('extras.searchIn')} {tApi(item.subcategory?.name || item.category?.name, lang)}
-                            </span>
-                          )}
-                        </span>
-                        {Number(item.price_after ?? item.price) > 0 && (
-                          <span className="text-xs font-bold text-gray-900 shrink-0">{formatCurrency(Number(item.price_after ?? item.price))}</span>
-                        )}
-                      </button>
-                    ))
-                  ) : (
-                    <div className="px-4 py-4 text-center text-sm text-gray-500">
-                      {t('common.noResults')}
-                    </div>
-                  )}
-                </div>
-                <button
-                  onClick={() => handleSearchAll()}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-black hover:bg-gray-900 transition-colors border-t border-gray-200"
-                >
-                  <Search className="w-4 h-4" />
-                  {t('header.viewAllResults', { query: searchQuery })}
-                </button>
-              </div>
-            )}
+            {dropdown}
           </div>
 
           {/* Right side icons */}
@@ -367,7 +354,7 @@ export default function Header() {
 
         {/* Mobile Search */}
         <div className="md:hidden pb-4">
-          <div className="relative">
+          <div data-search-box className="relative">
             <Input
               type="search"
               placeholder={t('header.searchPlaceholder')}
@@ -384,6 +371,7 @@ export default function Header() {
             >
               <Search className="h-4 w-4" />
             </button>
+            {dropdown}
           </div>
         </div>
       </div>
