@@ -39,6 +39,7 @@ const extras = {
     sectionWord: "قسم",
     sortBest: "الأنسب لبحثك",
     closestTo: 'مالقيناش "{query}" بالظبط، ودي أقرب حاجة ليه:',
+    popularInstead: 'مالقيناش "{query}". دي أكتر منتجات مطلوبة عندنا:',
     productsWord: "منتجات",
     categoriesWord: "أقسام",
 
@@ -140,6 +141,7 @@ const extras = {
     sectionWord: "Section",
     sortBest: "Best match",
     closestTo: 'We found no exact match for "{query}". These are the closest:',
+    popularInstead: 'We found nothing for "{query}". These are our most wanted products:',
     productsWord: "Products",
     categoriesWord: "Categories",
 
