@@ -97,7 +97,7 @@ export default function ProductsBrowser({
   // A misspelt search the API corrected: "did you mean ...".
   const [didYouMean, setDidYouMean] = useState<string | null>(null);
   // Nothing matched the search, and these are the closest products.
-  const [alternatives, setAlternatives] = useState(false);
+  const [alternatives, setAlternatives] = useState<"" | "extras.closestTo" | "extras.popularInstead">("");
   // Category pages get their title from the server; a search sets it here.
   usePageTitle(!category && searchParam ? t("products.searchResultsFor", { query: searchParam }) : null);
   const skipFirstFetch = useRef(!!initialProducts);
@@ -205,7 +205,7 @@ export default function ProductsBrowser({
         setProducts(uniqueProducts);
         setPagination(res.data.pagination ?? null);
         setDidYouMean(res.data.did_you_mean || null);
-        setAlternatives(Boolean(res.data.alternatives));
+        setAlternatives(!res.data.alternatives ? "" : res.data.popular ? "extras.popularInstead" : "extras.closestTo");
         // لقسم "قرارات المبيعات": العميل دوّر على إيه ولقى كام منتج (VisitTracker)
         if (searchParam) window.dispatchEvent(new CustomEvent("tix:search", { detail: { q: searchParam, results: res.data.alternatives ? 0 : res.data.pagination?.total ?? uniqueProducts.length } }));
       }
@@ -284,7 +284,7 @@ export default function ProductsBrowser({
             )}
 
             {searchParam && alternatives && !loading && (
-              <p className="-mt-3 mb-4 text-sm text-gray-600">{t("extras.closestTo", { query: searchParam })}</p>
+              <p className="-mt-3 mb-4 text-sm text-gray-600">{t(alternatives, { query: searchParam })}</p>
             )}
 
             {/* Subcategory tabs */}
