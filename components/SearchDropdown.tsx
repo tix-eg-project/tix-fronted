@@ -11,11 +11,13 @@ export type SearchAnswer = {
   didYouMean: string | null;
   /** مفيش نتيجة للكلام ده، ودي أقرب حاجة ليه */
   alternatives: boolean;
+  /** ولا فيه حاجة قريبة: دي أكتر منتجات مطلوبة */
+  popular: boolean;
   queries: string[];
   places: SearchPlace[];
 };
 
-export const EMPTY_ANSWER: SearchAnswer = { products: [], didYouMean: null, alternatives: false, queries: [], places: [] };
+export const EMPTY_ANSWER: SearchAnswer = { products: [], didYouMean: null, alternatives: false, popular: false, queries: [], places: [] };
 
 /** اللي بيظهر تحت خانة البحث وهو بيكتب: كلمات، وأقسام وماركات، ومنتجات. */
 export default function SearchDropdown({
@@ -34,7 +36,7 @@ export default function SearchDropdown({
   onAll: () => void;
 }) {
   const { lang, t } = useLanguage();
-  const { products, didYouMean, alternatives, queries, places } = answer;
+  const { products, didYouMean, alternatives, popular, queries, places } = answer;
 
   return (
     <div className="absolute top-full mt-2 w-full z-50 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
@@ -69,7 +71,7 @@ export default function SearchDropdown({
           </button>
         ))}
         {alternatives && products.length > 0 && (
-          <p className="px-4 py-2 text-xs text-gray-600 bg-gray-50 border-y border-gray-100">{t("extras.closestTo", { query })}</p>
+          <p className="px-4 py-2 text-xs text-gray-600 bg-gray-50 border-y border-gray-100">{t(popular ? "extras.popularInstead" : "extras.closestTo", { query })}</p>
         )}
         {products.length > 0 ? (
           <div className={queries.length || places.length ? "border-t border-gray-200" : ""}>

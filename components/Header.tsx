@@ -75,6 +75,7 @@ export default function Header() {
           products: data.data || [],
           didYouMean: data.did_you_mean || null,
           alternatives: Boolean(data.alternatives),
+          popular: Boolean(data.popular),
           queries: data.suggestions?.queries || [],
           places: data.suggestions?.places || [],
         })
