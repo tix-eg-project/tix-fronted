@@ -23,4 +23,8 @@ jobs:
       - run: npm run build
       - run: npm run type-check
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
-      - run: node tests/visit-tracking.mjs
+      # التجربتين مالهمش دعوة ببعض: كل واحدة على بورت، مع بعض.
+      - run: |
+          node tests/visit-tracking.mjs & one=$!
+          node tests/search.mjs & two=$!
+          failed=0; wait $one || failed=1; wait $two || failed=1; exit $failed
